@@ -271,6 +271,8 @@ SyncRunnerは、全ソースの取得、今日のまとめ、片付けの順に�
 1. HTMLなら `link rel="alternate"` のうち、RSS・Atom・JSON Feedを候補にする。
 1. なければ `/feed`、`/rss`、`/atom.xml`、`/index.xml` を順に試す。
 
+ほかのアプリから共有されたときは、本文の最初の http・https の URL（2048字まで）を入れた「ソースの追加」を開くだけで、追加はしません。URL がなければ空のまま開きます。
+
 ### 本文
 
 記事を開いたときか保存したときに、bodyが空ならHTTP・HTTPSで元ページを取りに行きます。5MBを超えるページは読み込みを打ち切ります。Readability4Jで本文を抜き出し、jsoupで次の要素だけに絞ったHTMLを保存します。

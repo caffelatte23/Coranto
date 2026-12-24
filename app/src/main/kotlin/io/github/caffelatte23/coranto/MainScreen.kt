@@ -56,6 +56,7 @@ private const val BAR = 0.4f
 @Composable
 fun MainScreen(
     container: Container,
+    onAddSource: () -> Unit,
     modifier: Modifier = Modifier,
     home: HomeViewModel = viewModel { HomeViewModel(container.db.articleDao(), container.settingStore.settings) },
 ) {
@@ -94,7 +95,7 @@ fun MainScreen(
                         }
 
                         MainTab.Sources -> {
-                            SourcesRoute(container)
+                            SourcesRoute(container, onAddSource)
                         }
                     }
                 }
@@ -128,12 +129,13 @@ private fun SavedRoute(
 @Composable
 private fun SourcesRoute(
     container: Container,
+    onAdd: () -> Unit,
     model: SourcesViewModel = viewModel { SourcesViewModel(container.db, container.syncRunner, container.scope) },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val rows = state ?: return
     val now = remember(rows) { System.currentTimeMillis() }
-    SourcesScreen(rows, SourceActions(model::retry, model::setNotify, model::remove), now)
+    SourcesScreen(rows, SourceActions(model::retry, model::setNotify, model::remove, onAdd), now)
 }
 
 @Composable

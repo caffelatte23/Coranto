@@ -56,6 +56,7 @@ class SourcesScreenTest {
                         onRetry = { calls += "retry $it" },
                         onNotify = { id, on -> calls += "notify $id $on" },
                         onRemove = { calls += "remove $it" },
+                        onAdd = {},
                     ),
                     now = NOW,
                 )

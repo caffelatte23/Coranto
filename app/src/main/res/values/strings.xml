@@ -58,4 +58,15 @@
     <string name="sources_remove">このソースを外す</string>
     <string name="sources_remove_note">保存していない記事も消えます。保存した記事は残ります。</string>
     <string name="sources_remove_confirm">もう一度押して外す</string>
+    <string name="add_title">ソースを追加</string>
+    <string name="add_label">サイトのURLを貼ると、フィードを探します</string>
+    <string name="add_field">サイトのURL</string>
+    <string name="add_find">探す</string>
+    <string name="add_searching">フィードを探しています</string>
+    <string name="add_invalid">URLを確かめてください。例：https://example.com</string>
+    <string name="add_not_found">フィードが見つかりませんでした</string>
+    <string name="add_done">%1$s を追加しました</string>
+    <string name="add_suggested">おすすめ</string>
+    <string name="add_one">%1$sを追加</string>
+    <string name="add_already">%1$sは追加済み</string>
 </resources>
