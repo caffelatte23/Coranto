@@ -36,9 +36,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
+import io.github.caffelatte23.coranto.data.KeyBox
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.sync.scheduleSync
 import io.github.caffelatte23.coranto.onboarding.OnboardingRoute
+import io.github.caffelatte23.coranto.settings.AiSettings
 import io.github.caffelatte23.coranto.settings.RevealState
 import io.github.caffelatte23.coranto.settings.SettingsActions
 import io.github.caffelatte23.coranto.settings.SettingsScreen
@@ -206,10 +208,11 @@ private fun settingsViewModel(container: Container): SettingsViewModel {
 }
 
 @Composable
-private fun SettingsRoute(
+internal fun SettingsRoute(
     container: Container,
     onTheme: () -> Unit,
     onBack: () -> Unit,
+    keys: KeyBox = container.keyBox,
     model: SettingsViewModel = settingsViewModel(container),
 ) {
     val state by model.settings.collectAsStateWithLifecycle()
@@ -217,6 +220,8 @@ private fun SettingsRoute(
     val snack = remember { SnackState() }
     val note = stringResource(R.string.settings_size_note)
     val notice by model.notice.collectAsStateWithLifecycle()
+    val hasKey by keys.hasKey.collectAsStateWithLifecycle()
+    LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
     val onExport = rememberExport(model::exportOpml)
     OpmlSnack(notice, model::noticeShown, snack)
     val screen = Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding()
@@ -235,7 +240,12 @@ private fun SettingsRoute(
                 onExport,
             ),
             screen,
-        )
+        ) {
+            AiSettings(settings, hasKey, model::setAiOn, model::setInterest) { value, enable ->
+                keys.save(value)
+                if (enable) model.setAiOn(true)
+            }
+        }
         SnackHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))
     }
 }

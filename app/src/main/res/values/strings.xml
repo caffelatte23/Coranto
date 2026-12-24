@@ -121,4 +121,13 @@
     <string name="press_printing">刷っています</string>
     <string name="refresh_new">%1$d件届きました</string>
     <string name="refresh_none">新しい記事はまだありません</string>
+    <string name="ai_title">AI</string>
+    <string name="ai_digest">今日のまとめを作る</string>
+    <string name="ai_key">APIキー</string>
+    <string name="ai_set">設定済み</string>
+    <string name="ai_unset">未設定</string>
+    <string name="ai_interest">興味のメモ</string>
+    <string name="ai_cancel">キャンセル</string>
+    <string name="ai_save">保存</string>
+    <string name="ai_failed">APIキーを保存できませんでした</string>
 </resources>

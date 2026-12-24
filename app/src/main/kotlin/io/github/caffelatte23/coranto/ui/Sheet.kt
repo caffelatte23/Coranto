@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 
@@ -28,9 +29,11 @@ import io.github.caffelatte23.coranto.theme.CorantoTheme
 fun Sheet(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    secure: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+    val policy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, securePolicy = policy)) {
         val close = stringResource(R.string.sheet_close)
         Box(modifier.fillMaxSize().safeDrawingPadding(), Alignment.BottomCenter) {
             // 外側を押しても閉じる

@@ -47,6 +47,7 @@ fun SettingsScreen(
     settings: Settings,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
+    ai: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.settings_title), actions.onBack)
@@ -63,6 +64,7 @@ fun SettingsScreen(
                 )
                 SwitchRow(stringResource(R.string.settings_wifi), settings.wifiOnly, actions.onWifi)
             }
+            Group(stringResource(R.string.ai_title)) { ai() }
             Group(stringResource(R.string.settings_data)) {
                 ValueRow(stringResource(R.string.opml_export), "", actions.onExport)
             }
@@ -112,11 +114,12 @@ private fun Group(
 }
 
 @Composable
-private fun ValueRow(
+internal fun ValueRow(
     label: String,
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    note: String = "",
 ) {
     val colors = CorantoTheme.colors
     Column(modifier) {
@@ -125,7 +128,16 @@ private fun ValueRow(
             Arrangement.spacedBy(10.dp),
             Alignment.CenterVertically,
         ) {
-            BasicText(label, Modifier.weight(1f), rowStyle())
+            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                BasicText(label, style = rowStyle())
+                if (note.isNotBlank()) {
+                    BasicText(
+                        note,
+                        Modifier.padding(top = 2.dp),
+                        rowStyle().copy(color = colors.mut, fontSize = 13.sp, lineHeight = 21.sp),
+                    )
+                }
+            }
             if (value.isNotEmpty()) {
                 BasicText(value, style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp))
             }

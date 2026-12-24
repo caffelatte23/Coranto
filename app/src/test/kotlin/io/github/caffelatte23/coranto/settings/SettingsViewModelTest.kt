@@ -16,6 +16,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -55,11 +56,18 @@ class SettingsViewModelTest {
     ): T =
         runBlocking {
             model().change()
-            scope.coroutineContext.job.children
-                .toList()
-                .joinAll()
-            read(store.settings.first())
+            withTimeout(10000) {
+                scope.coroutineContext.job.children
+                    .toList()
+                    .joinAll()
+                read(store.settings.first())
+            }
         }
+
+    @Test
+    fun interestStaysWithinLimit() {
+        assertEquals("文".repeat(500), after({ setInterest("文".repeat(501)) }) { it.interest })
+    }
 
     @Test
     fun intervalCycles() {
