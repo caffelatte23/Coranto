@@ -63,6 +63,9 @@ fun SettingsScreen(
                 )
                 SwitchRow(stringResource(R.string.settings_wifi), settings.wifiOnly, actions.onWifi)
             }
+            Group(stringResource(R.string.settings_data)) {
+                ValueRow(stringResource(R.string.opml_export), "", actions.onExport)
+            }
         }
     }
 }
@@ -123,7 +126,9 @@ private fun ValueRow(
             Alignment.CenterVertically,
         ) {
             BasicText(label, Modifier.weight(1f), rowStyle())
-            BasicText(value, style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp))
+            if (value.isNotEmpty()) {
+                BasicText(value, style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp))
+            }
             // 戻るの矢印を反転して、進むの矢印にする
             Image(
                 painterResource(R.drawable.ic_back),

@@ -48,6 +48,9 @@ import io.github.caffelatte23.coranto.settings.themeOf
 import io.github.caffelatte23.coranto.sources.AddActions
 import io.github.caffelatte23.coranto.sources.AddSourceScreen
 import io.github.caffelatte23.coranto.sources.AddSourceViewModel
+import io.github.caffelatte23.coranto.sources.OpmlSnack
+import io.github.caffelatte23.coranto.sources.rememberExport
+import io.github.caffelatte23.coranto.sources.rememberImport
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import io.github.caffelatte23.coranto.ui.SnackHost
@@ -131,13 +134,20 @@ private fun AddSourceRoute(
 ) {
     val search by model.search.collectAsStateWithLifecycle()
     val registered by model.registered.collectAsStateWithLifecycle()
-    AddSourceScreen(
-        url,
-        search,
-        registered,
-        AddActions(onBack, model::edited, model::find, model::add),
-        Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding(),
-    )
+    val notice by model.notice.collectAsStateWithLifecycle()
+    val snack = remember { SnackState() }
+    val onImport = rememberImport(model::importOpml)
+    OpmlSnack(notice, model::noticeShown, snack)
+    Box {
+        AddSourceScreen(
+            url,
+            search,
+            registered,
+            AddActions(onBack, model::edited, model::find, model::add, onImport),
+            Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding(),
+        )
+        SnackHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))
+    }
 }
 
 /** 時計や戻るボタンの色を、端末の設定ではなく選んだテーマに合わせる */
@@ -175,7 +185,7 @@ private fun slide(
 private fun settingsViewModel(container: Container): SettingsViewModel {
     val context = LocalContext.current.applicationContext
     return viewModel {
-        SettingsViewModel(container.settingStore, container.scope) {
+        SettingsViewModel(container.settingStore, container.db.sourceDao(), container.scope) {
             scheduleSync(context, it.intervalMin, it.wifiOnly)
         }
     }
@@ -192,6 +202,9 @@ private fun SettingsRoute(
     val settings = state ?: return
     val snack = remember { SnackState() }
     val note = stringResource(R.string.settings_size_note)
+    val notice by model.notice.collectAsStateWithLifecycle()
+    val onExport = rememberExport(model::exportOpml)
+    OpmlSnack(notice, model::noticeShown, snack)
     val screen = Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding()
     Box {
         SettingsScreen(
@@ -205,6 +218,7 @@ private fun SettingsRoute(
                 },
                 model::cycleInterval,
                 model::setWifiOnly,
+                onExport,
             ),
             screen,
         )

@@ -5,9 +5,12 @@ import io.github.caffelatte23.coranto.data.LIMIT
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.db.SourceDao
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okio.buffer
+import okio.source
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import java.io.IOException
+import java.io.InputStream
 import java.io.StringWriter
 
 data class OpmlFeed(
@@ -17,6 +20,13 @@ data class OpmlFeed(
 )
 
 private const val DEPTH = 128
+
+/** 上限を超える分は読まずに打ち切る */
+fun readOpml(input: InputStream): List<OpmlFeed> {
+    val source = input.source().buffer()
+    if (source.request(LIMIT + 1)) throw FeedParseException()
+    return readOpml(source.readByteArray())
+}
 
 fun readOpml(bytes: ByteArray): List<OpmlFeed> =
     try {

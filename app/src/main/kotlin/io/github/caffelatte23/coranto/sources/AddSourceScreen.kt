@@ -90,6 +90,7 @@ fun AddSourceScreen(
                 CorantoTheme.type.section.copy(color = colors.ink),
             )
             SuggestedFeeds.forEachIndexed { index, feed -> Suggestion(feed, index, registered, actions) }
+            ImportPanel(actions.onImport)
         }
     }
 }
@@ -229,5 +230,31 @@ private fun FeedRow(
             }
         }
         Hairline()
+    }
+}
+
+@Composable
+private fun ImportPanel(
+    onImport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CorantoTheme.colors
+    Column(
+        modifier
+            .padding(top = 24.dp)
+            .fillMaxWidth()
+            .background(colors.ye)
+            .clickable(role = Role.Button, onClick = onImport)
+            .padding(14.dp),
+    ) {
+        BasicText(
+            stringResource(R.string.opml_import),
+            Modifier.padding(bottom = 6.dp),
+            CorantoTheme.type.tall.copy(color = colors.tx),
+        )
+        BasicText(
+            stringResource(R.string.opml_import_note),
+            style = CorantoTheme.type.meta.copy(color = colors.tx, fontSize = 13.sp),
+        )
     }
 }
