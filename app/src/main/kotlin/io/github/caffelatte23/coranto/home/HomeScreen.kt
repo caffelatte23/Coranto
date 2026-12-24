@@ -31,16 +31,21 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +58,7 @@ import io.github.caffelatte23.coranto.core.Block
 import io.github.caffelatte23.coranto.core.Item
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.core.faceColors
+import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
@@ -70,6 +76,7 @@ fun Home(
     modifier: Modifier = Modifier,
     onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onRefresh: () -> Unit = {},
 ) {
     var saved by rememberSaveable { mutableStateOf(HomeTab.Top.key) }
     LaunchedEffect(saved, onSelect) { onSelect(tabOf(saved)) }
@@ -81,6 +88,7 @@ fun Home(
         now = now,
         onShowAll = onShowAll,
         onSettings = onSettings,
+        onRefresh = onRefresh,
         swipes = swipes,
     )
 }
@@ -107,16 +115,38 @@ fun HomeScreen(
     now: Long = System.currentTimeMillis(),
     onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onRefresh: () -> Unit = {},
 ) {
     // 読み込み前に並べると、戻したスクロール位置が先頭に切り詰められる
     if (state.tabs.isEmpty()) return
     val holder = rememberSaveableStateHolder()
     val tabScroll = rememberScrollState()
+    val press = rememberPress(state.refreshing, onRefresh)
+    val entrance = rememberEntrance(state.blocks.isNotEmpty())
+    val order = state.blocks.flatMap { it.items }.map { it.id }
+    val side = if (rememberForward(state)) SIDE else -SIDE
+    val moved = Modifier.settle(state.tab.key, x = side)
     holder.SaveableStateProvider(state.tab.key) {
-        LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
-            item { Logo(onSettings) }
+        LazyColumn(modifier.fillMaxSize().nestedScroll(press), contentPadding = PaddingValues(bottom = 28.dp)) {
+            item { Logo(onSettings, onRefresh) }
             stickyHeader { Tabs(state.tabs, state.tab, onSelect, tabScroll) }
+            item { PressPanel(press, state.refreshing) }
             item { Spacer(Modifier.height(14.dp)) }
+            item {
+                Arrived(
+                    state,
+                    Modifier.then(moved).fedIn(
+                        state.arrived.joinToString {
+                            it.items
+                                .first()
+                                .id
+                                .toString()
+                        },
+                    ),
+                ) {
+                    BlockView(it, state, onOpen, now, swipes)
+                }
+            }
             if (state.blocks.isEmpty()) item { Empty() }
             itemsIndexed(state.blocks) { index, block ->
                 // 棚は地の色を画面の端まで敷く
@@ -125,15 +155,15 @@ fun HomeScreen(
                     return@itemsIndexed
                 }
                 val nudge = if (index == 0 && swipes != null) Modifier.nudged(swipes) else Modifier
-                Box(nudge.padding(horizontal = 16.dp)) {
+                Box(nudge.then(moved).padding(horizontal = 16.dp)) {
                     if (state.tab == HomeTab.Fresh && block is Block.Headline) {
                         val card = state.cards.getValue(block.item.id)
                         Column {
-                            HomeSwipe(card, swipes) { FreshRow(card, { onOpen(card.id) }, now, it) }
+                            HomeSwipe(card, swipes, entrance(index)) { FreshRow(card, { onOpen(card.id) }, now, it) }
                             Hairline()
                         }
                     } else {
-                        BlockView(block, state, onOpen, now, swipes)
+                        BlockView(block, state, onOpen, now, swipes) { entrance(order.indexOf(it)) }
                     }
                 }
             }
@@ -148,6 +178,7 @@ private fun BlockView(
     onOpen: (Long) -> Unit,
     now: Long,
     swipes: Swipes?,
+    entrance: (Long) -> Modifier = { Modifier },
 ) {
     val colors = CorantoTheme.colors
 
@@ -159,7 +190,9 @@ private fun BlockView(
         modifier: Modifier = Modifier,
     ) {
         val card = state.cards.getValue(item.id)
-        HomeSwipe(card, swipes, modifier) { Face(card, shape, colors.face(color), { onOpen(card.id) }, it, now) }
+        HomeSwipe(card, swipes, modifier.then(entrance(item.id))) {
+            Face(card, shape, colors.face(color), { onOpen(card.id) }, it, now)
+        }
     }
 
     @Composable
@@ -193,7 +226,7 @@ private fun BlockView(
 
     when (block) {
         is Block.Hero -> {
-            Single(block.item, FaceShape.Hero, if (block == state.blocks.first()) 0.dp else 14.dp)
+            Single(block.item, FaceShape.Hero, if (block == state.blocks.firstOrNull()) 0.dp else 14.dp)
         }
 
         is Block.TallLeft -> {
@@ -236,11 +269,25 @@ private fun BlockView(
 }
 
 @Composable
-private fun Logo(onSettings: () -> Unit) {
+private fun Logo(
+    onSettings: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val refresh = stringResource(R.string.home_refresh)
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(
             stringResource(R.string.app_name),
-            Modifier.weight(1f).padding(start = 16.dp, top = 6.dp).semantics { heading() },
+            Modifier.weight(1f).padding(start = 16.dp, top = 6.dp).semantics {
+                heading()
+                // 引く操作ができない人のための入り口
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(refresh) {
+                            onRefresh()
+                            true
+                        },
+                    )
+            },
             CorantoTheme.type.logo.copy(color = CorantoTheme.colors.ink),
         )
         val label = stringResource(R.string.settings_title)
@@ -312,6 +359,8 @@ private fun Empty() {
     )
 }
 
+private const val SIDE = 16
+
 private fun Modifier.nudged(swipes: Swipes) =
     offset {
         IntOffset(
@@ -320,3 +369,30 @@ private fun Modifier.nudged(swipes: Swipes) =
             0,
         )
     }
+
+/** 分野を右へ移ったか。紙面が入ってくる向きを決める */
+@Composable
+private fun rememberForward(state: HomeState): Boolean {
+    val at = state.tabs.indexOf(state.tab)
+    val last = remember { mutableIntStateOf(at) }
+    val forward = remember(at) { (at >= last.intValue).also { last.intValue = at } }
+    return forward
+}
+
+@Composable
+private fun Arrived(
+    state: HomeState,
+    modifier: Modifier = Modifier,
+    block: @Composable (Block) -> Unit,
+) {
+    if (state.arrived.isEmpty()) return
+    Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 22.dp)) {
+        Box(Modifier.fillMaxWidth().height(3.dp).background(CorantoTheme.colors.ink))
+        BasicText(
+            stringResource(R.string.home_arrived),
+            Modifier.padding(top = 10.dp, bottom = 12.dp).semantics { heading() },
+            CorantoTheme.type.section.copy(color = CorantoTheme.colors.ink),
+        )
+        state.arrived.forEach { block(it) }
+    }
+}

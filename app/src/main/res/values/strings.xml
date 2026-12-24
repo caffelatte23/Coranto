@@ -114,4 +114,11 @@
     <string name="onboarding_opml">OPMLを使う</string>
     <string name="onboarding_start">はじめる</string>
     <string name="swipe_hint">記事は左右に動かせます。右で保存、左で既読</string>
+    <string name="home_refresh">新しい紙面を刷る</string>
+    <string name="home_arrived">いま届いた記事</string>
+    <string name="press_pull">引いて新しい紙面を刷る</string>
+    <string name="press_release">離すと刷り始めます</string>
+    <string name="press_printing">刷っています</string>
+    <string name="refresh_new">%1$d件届きました</string>
+    <string name="refresh_none">新しい記事はまだありません</string>
 </resources>

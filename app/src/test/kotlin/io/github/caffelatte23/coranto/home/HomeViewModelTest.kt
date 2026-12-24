@@ -65,7 +65,10 @@ class HomeViewModelTest {
     fun pageDoesNotMoveWhenArticlesArrive() =
         runBlocking {
             val first = add(1)
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
             val before = model.await { it.blocks.isNotEmpty() }
 
             add(2)
@@ -78,7 +81,10 @@ class HomeViewModelTest {
     @Test
     fun emptyPageFillsWhenTheFirstArticlesArrive() =
         runBlocking {
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
             model.await { it.tabs.isNotEmpty() }
 
             val id = add(1)
@@ -90,7 +96,10 @@ class HomeViewModelTest {
     fun rebuildsAfter30Minutes() =
         runBlocking {
             val first = add(1)
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
             model.await { it.blocks.isNotEmpty() }
             val second = add(2)
 
@@ -109,7 +118,10 @@ class HomeViewModelTest {
         runBlocking {
             add(1)
             val kept = add(2)
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
             model.await { it.ids().size == 2 }
 
             articles.deleteOld(2)
@@ -123,7 +135,10 @@ class HomeViewModelTest {
             settings.value = Settings(topics = listOf(Topic.Web, Topic.Android))
             val web = add(1, Topic.Web)
             val other = add(2)
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
 
             val top = model.await { it.blocks.isNotEmpty() }
             assertEquals(
@@ -146,7 +161,10 @@ class HomeViewModelTest {
     fun doesNotRebuildWhileReading() =
         runBlocking {
             val first = add(1)
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
             model.await { it.blocks.isNotEmpty() }
             add(2)
 
@@ -167,7 +185,10 @@ class HomeViewModelTest {
                 articles.setBody(id, "<p>本文</p>", 3)
                 articles.setSaved(id, index.toLong())
             }
-            val model = models.track(HomeViewModel(articles, settings))
+            val model =
+                models.track(
+                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                )
 
             val state = model.await { it.shelf.isNotEmpty() }
 
