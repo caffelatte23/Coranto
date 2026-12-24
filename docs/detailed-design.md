@@ -81,7 +81,9 @@ CREATE TABLE setting (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
 
 ```sql
 -- 紙面と分野。:topicが空ならトップ。最初に登録したソースの名前を出す
-SELECT a.*,
+-- 一覧はbodyを読まない（本文は大きく、CursorWindowの上限にも当たる）。ほかの一覧の問い合わせも同じ列を読む
+SELECT a.id, a.url, a.title, a.summary, a.image_url, a.topic, a.minutes,
+  a.published_at, a.fetched_at, a.read_at, a.saved_at,
   (SELECT s.title FROM article_source x JOIN source s ON s.id = x.source_id
    WHERE x.article_id = a.id ORDER BY s.id LIMIT 1) AS source_name,
   (SELECT COUNT(*) FROM article_source x WHERE x.article_id = a.id) AS source_count

@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.kover)
     alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -17,12 +19,18 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     api(project(":core"))
     implementation(libs.okhttp)
     implementation(libs.rssparser)
     implementation(libs.jsoup)
     implementation(libs.serialization.json)
+    api(libs.room.runtime)
+    ksp(libs.room.compiler)
 
     testImplementation(libs.coroutines.test)
     testImplementation(libs.junit4)
