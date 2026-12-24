@@ -12,6 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Entities
+import org.jsoup.parser.Parser
 import java.time.DateTimeException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -75,6 +76,7 @@ class FeedParser {
     private suspend fun xmlFeed(text: String): Feed {
         if (internalSubset.containsMatchIn(text)) throw FeedParseException()
         val channel = rss.parse(text)
+        val images = hatenaImages(text)
         return Feed(
             channel.title.orEmpty(),
             channel.link,
@@ -85,12 +87,31 @@ class FeedParser {
                     it.title.orEmpty(),
                     it.description.orEmpty(),
                     it.content,
-                    it.image,
+                    it.image ?: it.rawEnclosure
+                        ?.takeUnless { enclosure ->
+                            val type = enclosure.type.orEmpty().trim()
+                            type.startsWith("audio/", true) || type.startsWith("video/", true)
+                        }?.url ?: images[it.link],
                     it.categories,
                     published(it.pubDate),
                 )
             },
         )
+    }
+
+    private fun hatenaImages(text: String): Map<String, String> {
+        if ("<hatena:imageurl" !in text) return emptyMap()
+        return Jsoup
+            .parse(text, "", Parser.xmlParser())
+            .select("item")
+            .mapNotNull { item ->
+                val link = item.selectFirst("link")?.text() ?: return@mapNotNull null
+                item
+                    .getElementsByTag("hatena:imageurl")
+                    .first()
+                    ?.text()
+                    ?.let { link to it }
+            }.toMap()
     }
 
     private fun jsonFeed(text: String): Feed {
