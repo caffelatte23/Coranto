@@ -65,7 +65,7 @@ private const val BACK = 380
 private val spring = CubicBezierEasing(0.25f, 1.45f, 0.45f, 1f)
 
 /** 端末の戻る操作に使われる、画面の左右の端 */
-private val Edge = 24.dp
+internal val Edge = 24.dp
 
 /** これより狭い面は、下の文字を縦に並べる */
 private val Narrow = 200.dp
@@ -224,7 +224,7 @@ private fun DrawScope.drawLabel(
 }
 
 /** 横に動かすと決まるまで待つ。縦が先なら null。決まれば、そこまでの横の動きを返す */
-private suspend fun AwaitPointerEventScope.awaitSideways(down: PointerInputChange): Float? {
+internal suspend fun AwaitPointerEventScope.awaitSideways(down: PointerInputChange): Float? {
     var total = Offset.Zero
     var change: PointerInputChange?
     do {
@@ -237,7 +237,7 @@ private suspend fun AwaitPointerEventScope.awaitSideways(down: PointerInputChang
 }
 
 /** 指を離すまで追う。取り消されたら false */
-private suspend fun AwaitPointerEventScope.follow(
+internal suspend fun AwaitPointerEventScope.follow(
     down: PointerInputChange,
     onMove: (Float) -> Unit,
 ): Boolean {

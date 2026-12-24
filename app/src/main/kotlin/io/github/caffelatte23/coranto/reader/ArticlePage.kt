@@ -84,8 +84,10 @@ internal fun ArticlePage(
             item(key = "head") { Head(state.article) }
             item(key = "hero") { state.article.imageUrl?.let { Picture(it, crop = true) } }
             item(key = "summary") { Summary(state.article.summary) }
-            itemsIndexed(state.parts, key = { index, _ -> index }) { _, part ->
-                Part(part, Modifier.padding(horizontal = 20.dp))
+            itemsIndexed(state.parts, key = { index, _ -> index }) { index, part ->
+                // 一覧の最後の項目のあとは、段落と同じ間を空ける
+                val last = part is BodyPart.ListItem && state.parts.getOrNull(index + 1) !is BodyPart.ListItem
+                Part(part, Modifier.padding(start = 20.dp, end = 20.dp, bottom = if (last) 12.dp else 0.dp))
             }
             if (state.related.isNotEmpty()) item(key = "related") { Related(state, actions.onOpen) }
         }
