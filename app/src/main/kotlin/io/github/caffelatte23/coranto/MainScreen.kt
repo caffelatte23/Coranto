@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -36,8 +37,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.home.Home
 import io.github.caffelatte23.coranto.home.HomeViewModel
+import io.github.caffelatte23.coranto.reader.Page
+import io.github.caffelatte23.coranto.reader.ReaderLayer
+import io.github.caffelatte23.coranto.reader.ReaderStack
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
 
@@ -53,33 +58,43 @@ fun MainScreen(
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     val holder = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val stack = rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() }
+    val reading = stack.pages.isNotEmpty()
     // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
     LifecycleStartEffect(Unit) {
         now = System.currentTimeMillis()
-        home.onStart(now)
+        home.onStart(now, stack.pages.isNotEmpty())
         onStopOrDispose { home.onStop(System.currentTimeMillis()) }
     }
 
-    Column(modifier.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            holder.SaveableStateProvider(tab) {
-                when (tab) {
-                    MainTab.Home -> {
-                        val state by home.state.collectAsStateWithLifecycle()
-                        Home(state, home::select, now, onOpen = {})
-                    }
+    Box(modifier.fillMaxSize()) {
+        // 記事の下に隠れた紙面は、読み上げない
+        val hidden = if (reading) Modifier.clearAndSetSemantics {} else Modifier
+        Column(hidden.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                holder.SaveableStateProvider(tab) {
+                    when (tab) {
+                        MainTab.Home -> {
+                            val state by home.state.collectAsStateWithLifecycle()
+                            Home(state, home::select, now, onOpen = { id ->
+                                val order = state.blocks.flatMap { it.items }.map { it.id }
+                                stack.open(Page.Article(id, order))
+                            })
+                        }
 
-                    MainTab.Saved -> {
-                        Placeholder(stringResource(R.string.nav_saved))
-                    }
+                        MainTab.Saved -> {
+                            Placeholder(stringResource(R.string.nav_saved))
+                        }
 
-                    MainTab.Sources -> {
-                        Placeholder(stringResource(R.string.nav_sources))
+                        MainTab.Sources -> {
+                            Placeholder(stringResource(R.string.nav_sources))
+                        }
                     }
                 }
             }
+            BottomNav(tab, onSelect = { tab = it })
         }
-        BottomNav(tab, onSelect = { tab = it })
+        if (reading) ReaderLayer(stack, container)
     }
 }
 

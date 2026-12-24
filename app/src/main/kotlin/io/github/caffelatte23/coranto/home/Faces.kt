@@ -219,7 +219,7 @@ private fun Lead(
 }
 
 @Composable
-private fun Meta(
+fun Meta(
     card: ArticleCard,
     now: Long,
     color: Color,
