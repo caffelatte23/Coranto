@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.selectable
@@ -25,10 +26,13 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -46,9 +50,12 @@ import io.github.caffelatte23.coranto.sources.SourceActions
 import io.github.caffelatte23.coranto.sources.SourcesScreen
 import io.github.caffelatte23.coranto.sources.SourcesViewModel
 import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.FlyState
+import io.github.caffelatte23.coranto.ui.FlyToSaved
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.SnackHost
 import io.github.caffelatte23.coranto.ui.SnackState
+import io.github.caffelatte23.coranto.ui.Swipes
 
 // 選択中の印の幅。項目の 30%〜70%
 private const val BAR = 0.4f
@@ -67,6 +74,7 @@ fun MainScreen(
     val stack = rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() }
     val reading = stack.pages.isNotEmpty()
     val snack = remember { SnackState() }
+    val swipes = remember(container, snack) { Swipes(container.actions, snack, FlyState()) }
     // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
     LifecycleStartEffect(Unit) {
         now = System.currentTimeMillis()
@@ -94,7 +102,7 @@ fun MainScreen(
                         }
 
                         MainTab.Saved -> {
-                            SavedRoute(container, onOpen = { id, order -> stack.open(Page.Article(id, order)) })
+                            SavedRoute(container, swipes, onOpen = { id, order -> stack.open(Page.Article(id, order)) })
                         }
 
                         MainTab.Sources -> {
@@ -103,8 +111,9 @@ fun MainScreen(
                     }
                 }
             }
-            BottomNav(tab, onSelect = { tab = it })
+            BottomNav(tab, swipes.fly, onSelect = { tab = it })
         }
+        FlyToSaved(swipes.fly)
         if (reading) ReaderLayer(stack, container, snack)
         // 記事のフッターと下のメニューにかからない高さに出す
         val above = if (reading) 84.dp else 70.dp
@@ -122,11 +131,12 @@ fun MainScreen(
 @Composable
 private fun SavedRoute(
     container: Container,
+    swipes: Swipes,
     onOpen: (Long, List<Long>) -> Unit,
-    model: SavedViewModel = viewModel { SavedViewModel(container.db.articleDao(), container.actions) },
+    model: SavedViewModel = viewModel { SavedViewModel(container.db.articleDao()) },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
-    state?.let { SavedScreen(it, onOpen) }
+    state?.let { SavedScreen(it, onOpen, swipes = swipes) }
 }
 
 @Composable
@@ -144,6 +154,7 @@ private fun SourcesRoute(
 @Composable
 private fun BottomNav(
     selected: MainTab,
+    fly: FlyState,
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -164,6 +175,7 @@ private fun BottomNav(
                         .weight(1f)
                         .fillMaxHeight()
                         .heightIn(min = 57.dp)
+                        .then(if (tab == MainTab.Saved) Modifier.flyTarget(fly) else Modifier)
                         .selectable(on, role = Role.Tab) { onSelect(tab) },
                     Alignment.Center,
                 ) {
@@ -190,3 +202,13 @@ private fun BottomNav(
         }
     }
 }
+
+/** 保存した面が飛んでくる先。届くと跳ねる */
+private fun Modifier.flyTarget(fly: FlyState) =
+    onPlaced { fly.target = it.boundsInRoot() }.offset {
+        IntOffset(
+            0,
+            fly.bounce.value.dp
+                .roundToPx(),
+        )
+    }

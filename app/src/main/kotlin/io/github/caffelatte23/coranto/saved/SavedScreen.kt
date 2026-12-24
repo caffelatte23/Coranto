@@ -44,6 +44,8 @@ import io.github.caffelatte23.coranto.home.aboutMinutes
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
+import io.github.caffelatte23.coranto.ui.SavedSwipe
+import io.github.caffelatte23.coranto.ui.Swipes
 
 private const val GROUP = 3
 
@@ -53,6 +55,7 @@ fun SavedScreen(
     state: SavedState,
     onOpen: (Long, List<Long>) -> Unit,
     modifier: Modifier = Modifier,
+    swipes: Swipes? = null,
 ) {
     var done by rememberSaveable { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()
@@ -77,8 +80,8 @@ fun SavedScreen(
             LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 when {
                     cards.isEmpty() -> item { Empty(done) }
-                    done -> done(state.done, open)
-                    else -> todo(state, open)
+                    done -> done(state.done, open, swipes)
+                    else -> todo(state, open, swipes)
                 }
             }
         }
@@ -142,9 +145,10 @@ private fun Empty(
 private fun LazyListScope.done(
     cards: List<ArticleCard>,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
 ) {
     items(cards, key = { it.id }) {
-        Saved(it, FaceShape.Wide, onOpen, stringResource(R.string.saved_read), Modifier.row())
+        Saved(it, FaceShape.Wide, onOpen, stringResource(R.string.saved_read), swipes, Modifier.row())
     }
     item { Box(Modifier.height(24.dp)) }
 }
@@ -152,10 +156,11 @@ private fun LazyListScope.done(
 private fun LazyListScope.todo(
     state: SavedState,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
 ) {
     if (state.quick.isNotEmpty()) {
         item { Section(stringResource(R.string.saved_quick), Modifier.padding(start = 16.dp, top = 18.dp)) }
-        items(state.quick.chunked(GROUP), key = { it.first().id }) { Group(it, onOpen) }
+        items(state.quick.chunked(GROUP), key = { it.first().id }) { Group(it, onOpen, swipes) }
         item { Box(Modifier.height(24.dp)) }
     }
     val first = state.long.firstOrNull()
@@ -164,11 +169,11 @@ private fun LazyListScope.todo(
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Box(Modifier.fillMaxWidth().height(3.dp).background(CorantoTheme.colors.ink))
                 Section(stringResource(R.string.saved_long), Modifier.padding(top = 12.dp, bottom = 12.dp))
-                Saved(first, FaceShape.Hero, onOpen, aboutMinutes(first))
+                Saved(first, FaceShape.Hero, onOpen, aboutMinutes(first), swipes)
             }
         }
         items(state.long.drop(1), key = { it.id }) {
-            Saved(it, FaceShape.Wide, onOpen, aboutMinutes(it), Modifier.row())
+            Saved(it, FaceShape.Wide, onOpen, aboutMinutes(it), swipes, Modifier.row())
         }
         item { Box(Modifier.height(24.dp)) }
     }
@@ -201,10 +206,13 @@ private fun Saved(
     shape: FaceShape,
     onOpen: (Long) -> Unit,
     note: String,
+    swipes: Swipes?,
     modifier: Modifier = Modifier,
     color: Int = faceColors(listOf(card.id)).single(),
 ) {
-    Face(card, shape, CorantoTheme.colors.face(color), { onOpen(card.id) }, modifier, note = note)
+    SavedSwipe(card, swipes, modifier) {
+        Face(card, shape, CorantoTheme.colors.face(color), { onOpen(card.id) }, it, note = note)
+    }
 }
 
 /** 5分で読める棚は3件ずつ組む。3件は縦長と小2つ、2件は縦長2つ、1件は横長 */
@@ -212,9 +220,10 @@ private fun Saved(
 private fun Group(
     cards: List<ArticleCard>,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
 ) {
     if (cards.size == 1) {
-        Saved(cards[0], FaceShape.Wide, onOpen, aboutMinutes(cards[0]), Modifier.row())
+        Saved(cards[0], FaceShape.Wide, onOpen, aboutMinutes(cards[0]), swipes, Modifier.row())
         return
     }
     val colors = faceColors(cards.map { it.id })
@@ -226,7 +235,7 @@ private fun Group(
             index: Int,
             shape: FaceShape,
             modifier: Modifier = Modifier,
-        ) = Saved(cards[index], shape, onOpen, aboutMinutes(cards[index]), modifier, colors[index])
+        ) = Saved(cards[index], shape, onOpen, aboutMinutes(cards[index]), swipes, modifier, colors[index])
 
         Box(side, propagateMinConstraints = true) { Tile(0, FaceShape.Tall, Modifier) }
         if (cards.size == GROUP) {

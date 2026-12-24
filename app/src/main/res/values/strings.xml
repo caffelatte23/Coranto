@@ -98,4 +98,13 @@
     <string name="opml_exported">書き出しました</string>
     <string name="opml_export_failed">書き出せませんでした</string>
     <string name="settings_data">データ</string>
+    <string name="swipe_save">保存</string>
+    <string name="swipe_unsave">保存をやめる</string>
+    <string name="swipe_read">既読</string>
+    <string name="swipe_unread">未読に戻す</string>
+    <string name="swipe_remove">外す</string>
+    <string name="snack_read">既読にしました</string>
+    <string name="snack_unread">未読に戻しました</string>
+    <string name="snack_done">「読んだ」に移しました</string>
+    <string name="snack_removed">あとで読むから外しました</string>
 </resources>
