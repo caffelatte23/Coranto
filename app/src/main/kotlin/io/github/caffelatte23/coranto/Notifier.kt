@@ -16,7 +16,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.Digest
+import io.github.caffelatte23.coranto.home.HomeState
+import io.github.caffelatte23.coranto.home.order
 import io.github.caffelatte23.coranto.reader.ReaderMotion
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicInteger
 
 sealed interface Notice {
@@ -132,11 +137,13 @@ class Notifier(
     }
 }
 
+private const val PATIENCE = 3_000L
+
 @Composable
-internal fun OpenNotice(
+internal fun ReaderMotion.OpenNotice(
     tap: Incoming.Tap?,
     container: Container,
-    motion: ReaderMotion,
+    paper: StateFlow<HomeState>,
     onConsume: () -> Unit,
     onHome: () -> Unit,
 ) {
@@ -151,14 +158,20 @@ internal fun OpenNotice(
                     .articleDao()
                     .cardsById(listOf(id))
                     .isNotEmpty()
+        // タブが届けば記事が0件でも読み込み済み。紙面の遅延で通知先を開けなくしない。
+        val order =
+            if (exists) {
+                withTimeoutOrNull(PATIENCE) { paper.first { it.tabs.isNotEmpty() }.order(id) }.orEmpty()
+            } else {
+                emptyList()
+            }
         home()
-        val stack = motion.stack
         while (stack.pages.size > 1) stack.close()
         if (exists) {
             if (stack.pages.isNotEmpty()) stack.close()
-            motion.open(id, emptyList())
+            open(id, order)
         } else if (stack.pages.isNotEmpty()) {
-            motion.close()
+            close()
         }
         opened()
     }

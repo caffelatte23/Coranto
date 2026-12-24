@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -104,6 +105,37 @@ class NoticeRouteTest {
             send(scenario, target)
             waitFor(button)
             assertFalse(has("https://example.com/a"))
+        }
+    }
+
+    @Test fun nextUnreadFromColdAndRunningNotification() {
+        val target = article()
+        runBlocking {
+            withTimeout(10000) {
+                val dao = app.container.db.articleDao()
+                for (index in 1..2) {
+                    dao.insert(
+                        Article(
+                            urlKey = "other$index",
+                            url = "test:$index",
+                            title = "未読$index",
+                            body = "<p>別の本文</p>",
+                            publishedAt = index.toLong() + 1,
+                            fetchedAt = index.toLong() + 1,
+                        ),
+                    )
+                }
+            }
+        }
+        ActivityScenario.launch<MainActivity>(target).use { scenario ->
+            repeat(2) { turn ->
+                if (turn > 0) send(scenario, target)
+                waitFor("記事の本文")
+                compose.onNodeWithText("次の記事へ").performClick()
+                waitFor("別の本文")
+                compose.onNodeWithContentDescription("戻る").performClick()
+                waitFor(home)
+            }
         }
     }
 

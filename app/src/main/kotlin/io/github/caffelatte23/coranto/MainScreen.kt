@@ -89,7 +89,7 @@ fun MainScreen(
     val holder = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val motion = rememberReaderMotion(rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() })
-    OpenNotice(tap, container, motion, onConsume) { tab = MainTab.Home }
+    motion.OpenNotice(tap, container, home.state, onConsume) { tab = MainTab.Home }
     val reading = motion.stack.pages.isNotEmpty()
     val snack = remember { SnackState() }
     val swipes = remember(container, snack) { Swipes(container.actions, snack, FlyState()) }
