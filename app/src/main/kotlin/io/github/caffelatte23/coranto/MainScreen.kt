@@ -57,6 +57,7 @@ private const val BAR = 0.4f
 fun MainScreen(
     container: Container,
     onAddSource: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     home: HomeViewModel = viewModel { HomeViewModel(container.db.articleDao(), container.settingStore.settings) },
 ) {
@@ -82,7 +83,9 @@ fun MainScreen(
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
-                            Home(state, home::select, now, onShowAll = { tab = MainTab.Saved }, onOpen = { id ->
+                            Home(state, home::select, now, onSettings = onSettings, onShowAll = {
+                                tab = MainTab.Saved
+                            }, onOpen = { id ->
                                 val shelf = state.shelf.map { it.id }
                                 val page = state.blocks.flatMap { it.items }.map { it.id }
                                 val order = if (id in shelf) shelf else page

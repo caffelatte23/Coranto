@@ -5,15 +5,27 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -23,11 +35,23 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.data.sync.scheduleSync
+import io.github.caffelatte23.coranto.settings.RevealState
+import io.github.caffelatte23.coranto.settings.SettingsActions
+import io.github.caffelatte23.coranto.settings.SettingsScreen
+import io.github.caffelatte23.coranto.settings.SettingsViewModel
+import io.github.caffelatte23.coranto.settings.ThemeReveal
+import io.github.caffelatte23.coranto.settings.ThemeScreen
+import io.github.caffelatte23.coranto.settings.choose
+import io.github.caffelatte23.coranto.settings.rememberRevealState
+import io.github.caffelatte23.coranto.settings.themeOf
 import io.github.caffelatte23.coranto.sources.AddActions
 import io.github.caffelatte23.coranto.sources.AddSourceScreen
 import io.github.caffelatte23.coranto.sources.AddSourceViewModel
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
+import io.github.caffelatte23.coranto.ui.SnackHost
+import io.github.caffelatte23.coranto.ui.SnackState
 
 @Composable
 fun CorantoApp(
@@ -40,20 +64,18 @@ fun CorantoApp(
     // 読み終える前に描くと、選んでいないテーマが一瞬見える
     val loaded = settings ?: return
 
-    val dark = loaded.followDark && isSystemInDarkTheme()
-    val theme =
-        if (dark) {
-            ThemeName.Dark
-        } else {
-            ThemeName.entries.first { it.name.equals(loaded.theme, ignoreCase = true) }
-        }
+    val theme = themeOf(loaded, isSystemInDarkTheme())
     SystemBars(dark = theme == ThemeName.Dark)
-    CorantoTheme(theme, loaded.textSize) { Screens(container, shared, onShareOpen) }
+    CorantoTheme(theme, loaded.textSize) {
+        val reveal = rememberRevealState()
+        ThemeReveal(reveal) { Screens(container, reveal, shared, onShareOpen) }
+    }
 }
 
 @Composable
 private fun Screens(
     container: Container,
+    reveal: RevealState,
     shared: String?,
     onShareOpen: () -> Unit,
 ) {
@@ -66,16 +88,32 @@ private fun Screens(
         opened()
     }
     // 続けて押しても、最後の画面は残す
-    val back: () -> Unit = { if (backStack.size > 1) backStack.removeLastOrNull() }
+    val back: () -> Unit = {
+        reveal.clear()
+        if (backStack.size > 1) backStack.removeLastOrNull()
+    }
     NavDisplay(
         backStack = backStack,
         onBack = back,
+        transitionSpec = { slide(PUSH, forward = true) },
+        popTransitionSpec = { slide(POP, forward = false) },
+        predictivePopTransitionSpec = { slide(POP, forward = false) },
         // 画面を閉じたら、その画面の ViewModel も捨てる
         entryDecorators =
             listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider =
             entryProvider {
-                entry<Route.Main> { MainScreen(container, onAddSource = { backStack.add(Route.AddSource()) }) }
+                entry<Route.Main> {
+                    MainScreen(
+                        container,
+                        onAddSource = { backStack.add(Route.AddSource()) },
+                        onSettings = { backStack.add(Route.Settings) },
+                    )
+                }
+                entry<Route.Settings> {
+                    SettingsRoute(container, onTheme = { backStack.add(Route.Theme) }, onBack = back)
+                }
+                entry<Route.Theme> { ThemeRoute(container, reveal, back) }
                 entry<Route.AddSource> { AddSourceRoute(container, it.url, back) }
             },
     )
@@ -110,4 +148,92 @@ private fun SystemBars(dark: Boolean) {
         val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
         activity.enableEdgeToEdge(style, style)
     }
+}
+
+private const val PUSH = 230
+private const val POP = 190
+private const val UNDER = 0.24f
+
+/** 上の画面は横から重ね、下の画面は少しだけ動かす */
+private fun slide(
+    millis: Int,
+    forward: Boolean,
+): ContentTransform {
+    val over = tween<IntOffset>(millis)
+    return if (forward) {
+        slideInHorizontally(over) { it } togetherWith slideOutHorizontally(over) { -(it * UNDER).toInt() }
+    } else {
+        ContentTransform(
+            slideInHorizontally(over) { -(it * UNDER).toInt() },
+            slideOutHorizontally(over) { it },
+            targetContentZIndex = -1f,
+        )
+    }
+}
+
+@Composable
+private fun settingsViewModel(container: Container): SettingsViewModel {
+    val context = LocalContext.current.applicationContext
+    return viewModel {
+        SettingsViewModel(container.settingStore, container.scope) {
+            scheduleSync(context, it.intervalMin, it.wifiOnly)
+        }
+    }
+}
+
+@Composable
+private fun SettingsRoute(
+    container: Container,
+    onTheme: () -> Unit,
+    onBack: () -> Unit,
+    model: SettingsViewModel = settingsViewModel(container),
+) {
+    val state by model.settings.collectAsStateWithLifecycle()
+    val settings = state ?: return
+    val snack = remember { SnackState() }
+    val note = stringResource(R.string.settings_size_note)
+    val screen = Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding()
+    Box {
+        SettingsScreen(
+            settings,
+            SettingsActions(
+                onBack,
+                onTheme,
+                onTextSize = {
+                    model.cycleTextSize()
+                    snack.show(note)
+                },
+                model::cycleInterval,
+                model::setWifiOnly,
+            ),
+            screen,
+        )
+        SnackHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))
+    }
+}
+
+@Composable
+private fun ThemeRoute(
+    container: Container,
+    reveal: RevealState,
+    onBack: () -> Unit,
+    model: SettingsViewModel = settingsViewModel(container),
+) {
+    val state by model.settings.collectAsStateWithLifecycle()
+    val settings = state ?: return
+    val dark = isSystemInDarkTheme()
+
+    // 見た目が変わるときだけ、円を広げる
+    fun apply(
+        next: Settings,
+        change: () -> Unit,
+    ) = if (themeOf(next, dark) == themeOf(settings, dark)) change() else reveal.reveal(change)
+
+    ThemeScreen(
+        settings,
+        onSelect = { apply(settings.choose(it, dark)) { model.choose(it, dark) } },
+        onFollowDark = { apply(settings.copy(followDark = it)) { model.setFollowDark(it) } },
+        onBack,
+        Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding(),
+    )
 }

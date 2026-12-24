@@ -1,0 +1,56 @@
+package io.github.caffelatte23.coranto.settings
+
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import io.github.caffelatte23.coranto.CorantoApplication
+import io.github.caffelatte23.coranto.MainActivity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SettingsFlowTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private fun waitFor(text: String) =
+        compose.waitUntil(30_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun choosingAThemeFromHomeChangesTheSetting() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithContentDescription("設定").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("設定").performClick()
+            waitFor("テーマ")
+            compose.onNodeWithText("テーマ").performClick()
+            waitFor("くっきり")
+            compose.onNodeWithText("くっきり").performClick()
+
+            val app = RuntimeEnvironment.getApplication() as CorantoApplication
+            compose.waitUntil(30_000) {
+                runBlocking {
+                    app.container.settingStore.settings
+                        .first()
+                }.theme == "vivid"
+            }
+            compose.waitForIdle()
+            compose.onNodeWithText("くっきり").assertIsSelected()
+            compose.onNodeWithContentDescription("戻る").performClick()
+            waitFor("文字の大きさ")
+        }
+    }
+}

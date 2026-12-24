@@ -69,4 +69,25 @@
     <string name="add_suggested">おすすめ</string>
     <string name="add_one">%1$sを追加</string>
     <string name="add_already">%1$sは追加済み</string>
+    <string name="settings_title">設定</string>
+    <string name="settings_display">表示</string>
+    <string name="settings_update">更新</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_text_size">文字の大きさ</string>
+    <string name="settings_size_note">記事の本文に反映します</string>
+    <string name="size_small">小さめ</string>
+    <string name="size_normal">標準</string>
+    <string name="size_large">大きめ</string>
+    <string name="settings_interval">新着を確認する間隔</string>
+    <string name="interval_15">15分ごと</string>
+    <string name="interval_60">1時間ごと</string>
+    <string name="interval_180">3時間ごと</string>
+    <string name="settings_wifi">Wi-Fi のときだけ確認する</string>
+    <string name="theme_std">標準</string>
+    <string name="theme_vivid">くっきり</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_std_note">サーモンとラベンダーを使った、あたたかい配色です</string>
+    <string name="theme_vivid_note">白地にはっきりした色。見出しが一番目に入ります</string>
+    <string name="theme_dark_note">黒地に、少し落とした色。暗い場所向けです</string>
+    <string name="theme_follow">端末がダークモードのときはダークにする</string>
 </resources>
