@@ -54,6 +54,8 @@ import io.github.caffelatte23.coranto.core.faceColors
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
+import io.github.caffelatte23.coranto.ui.HomeSwipe
+import io.github.caffelatte23.coranto.ui.Swipes
 
 /** 選んだタブは、プロセスが作り直されても戻す */
 @Composable
@@ -62,6 +64,7 @@ fun Home(
     onSelect: (HomeTab) -> Unit,
     now: Long,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
     modifier: Modifier = Modifier,
     onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
@@ -76,6 +79,7 @@ fun Home(
         now = now,
         onShowAll = onShowAll,
         onSettings = onSettings,
+        swipes = swipes,
     )
 }
 
@@ -96,6 +100,7 @@ fun HomeScreen(
     state: HomeState,
     onSelect: (HomeTab) -> Unit,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
     onShowAll: () -> Unit = {},
@@ -121,11 +126,11 @@ fun HomeScreen(
                     if (state.tab == HomeTab.Fresh && block is Block.Headline) {
                         val card = state.cards.getValue(block.item.id)
                         Column {
-                            FreshRow(card, { onOpen(card.id) }, now)
+                            HomeSwipe(card, swipes) { FreshRow(card, { onOpen(card.id) }, now, it) }
                             Hairline()
                         }
                     } else {
-                        BlockView(block, index == 0, state, onOpen, now)
+                        BlockView(block, state, onOpen, now, swipes)
                     }
                 }
             }
@@ -136,10 +141,10 @@ fun HomeScreen(
 @Composable
 private fun BlockView(
     block: Block,
-    first: Boolean,
     state: HomeState,
     onOpen: (Long) -> Unit,
     now: Long,
+    swipes: Swipes?,
 ) {
     val colors = CorantoTheme.colors
 
@@ -151,7 +156,7 @@ private fun BlockView(
         modifier: Modifier = Modifier,
     ) {
         val card = state.cards.getValue(item.id)
-        Face(card, shape, colors.face(color), { onOpen(card.id) }, modifier, now)
+        HomeSwipe(card, swipes, modifier) { Face(card, shape, colors.face(color), { onOpen(card.id) }, it, now) }
     }
 
     @Composable
@@ -185,7 +190,7 @@ private fun BlockView(
 
     when (block) {
         is Block.Hero -> {
-            Single(block.item, FaceShape.Hero, if (first) 0.dp else 14.dp)
+            Single(block.item, FaceShape.Hero, if (block == state.blocks.first()) 0.dp else 14.dp)
         }
 
         is Block.TallLeft -> {

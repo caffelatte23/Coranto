@@ -1,6 +1,7 @@
 package io.github.caffelatte23.coranto.settings
 
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -47,8 +48,11 @@ class SettingsFlowTest {
                         .first()
                 }.theme == "vivid"
             }
-            compose.waitForIdle()
-            compose.onNodeWithText("くっきり").assertIsSelected()
+            // 画面は DB の値を受け取ってから変わる
+            compose.waitUntil(30_000) {
+                compose.waitForIdle()
+                compose.onAllNodes(hasText("くっきり") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithContentDescription("戻る").performClick()
             waitFor("文字の大きさ")
         }

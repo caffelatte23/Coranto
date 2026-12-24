@@ -51,7 +51,11 @@ class HomeScreenTest {
         )
 
     private fun show(state: HomeState) =
-        compose.setContent { CorantoTheme(ThemeName.Std) { HomeScreen(state, onSelect = {}, onOpen = {}) } }
+        compose.setContent {
+            CorantoTheme(
+                ThemeName.Std,
+            ) { HomeScreen(state, onSelect = {}, onOpen = {}, swipes = null) }
+        }
 
     @Test
     fun readArticleIsOneElementThatEndsWithRead() {
@@ -84,7 +88,11 @@ class HomeScreenTest {
     fun scrollPositionSurvivesRecreation() {
         val restoration = StateRestorationTester(compose)
         val state = state(*Array(40) { card(it + 1L) })
-        restoration.setContent { CorantoTheme(ThemeName.Std) { HomeScreen(state, onSelect = {}, onOpen = {}) } }
+        restoration.setContent {
+            CorantoTheme(
+                ThemeName.Std,
+            ) { HomeScreen(state, onSelect = {}, onOpen = {}, swipes = null) }
+        }
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(30)
         compose.onNodeWithText("記事1").assertDoesNotExist()
 
@@ -96,7 +104,11 @@ class HomeScreenTest {
     @Test
     fun drawsShelfOnlyWhenItHasArticles() {
         var state by mutableStateOf(state(card(1)).let { it.copy(blocks = it.blocks + Block.Shelf) })
-        compose.setContent { CorantoTheme(ThemeName.Std) { HomeScreen(state, onSelect = {}, onOpen = {}) } }
+        compose.setContent {
+            CorantoTheme(
+                ThemeName.Std,
+            ) { HomeScreen(state, onSelect = {}, onOpen = {}, swipes = null) }
+        }
         compose.onNodeWithText("保存した中から、5分で読める").assertDoesNotExist()
 
         state = state.copy(shelf = listOf(card(2)))
