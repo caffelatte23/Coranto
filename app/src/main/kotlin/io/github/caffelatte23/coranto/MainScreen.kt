@@ -28,11 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +42,9 @@ import io.github.caffelatte23.coranto.reader.ReaderLayer
 import io.github.caffelatte23.coranto.reader.ReaderStack
 import io.github.caffelatte23.coranto.saved.SavedScreen
 import io.github.caffelatte23.coranto.saved.SavedViewModel
+import io.github.caffelatte23.coranto.sources.SourceActions
+import io.github.caffelatte23.coranto.sources.SourcesScreen
+import io.github.caffelatte23.coranto.sources.SourcesViewModel
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.SnackHost
@@ -94,7 +94,7 @@ fun MainScreen(
                         }
 
                         MainTab.Sources -> {
-                            Placeholder(stringResource(R.string.nav_sources))
+                            SourcesRoute(container)
                         }
                     }
                 }
@@ -125,22 +125,15 @@ private fun SavedRoute(
     state?.let { SavedScreen(it, onOpen) }
 }
 
-/** 中身は後の Task で作る */
 @Composable
-private fun Placeholder(
-    title: String,
-    modifier: Modifier = Modifier,
+private fun SourcesRoute(
+    container: Container,
+    model: SourcesViewModel = viewModel { SourcesViewModel(container.db, container.syncRunner, container.scope) },
 ) {
-    BasicText(
-        title,
-        modifier.padding(start = 16.dp, top = 6.dp).semantics { heading() },
-        style =
-            CorantoTheme.type.logo.copy(
-                color = CorantoTheme.colors.ink,
-                fontSize = 28.sp,
-                letterSpacing = (-0.02).em,
-            ),
-    )
+    val state by model.state.collectAsStateWithLifecycle()
+    val rows = state ?: return
+    val now = remember(rows) { System.currentTimeMillis() }
+    SourcesScreen(rows, SourceActions(model::retry, model::setNotify, model::remove), now)
 }
 
 @Composable
