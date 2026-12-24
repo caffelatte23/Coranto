@@ -10,18 +10,29 @@ import kotlinx.serialization.json.Json
 
 @Serializable
 sealed interface Page {
-    /** [order] は開いた元の並び。「次の記事へ」はこの順に進む */
+    /** 記事の番号。まとめは [DIGEST] */
+    val id: Long
+
+    /** 開いた元の並び。「次の記事へ」はこの順に進む */
+    val order: List<Long>
+
     @Serializable
     data class Article(
-        val id: Long,
-        val order: List<Long>,
+        override val id: Long,
+        override val order: List<Long>,
     ) : Page
 
     @Serializable
     data class Digest(
         val day: String,
-    ) : Page
+        override val order: List<Long> = emptyList(),
+    ) : Page {
+        override val id get() = DIGEST
+    }
 }
+
+/** 紙面の面と記事の番号で、今日のまとめを表す */
+const val DIGEST = -1L
 
 /** 紙面の上に重ねたページ。下がまとめ、上が記事の2つまで */
 @Stable

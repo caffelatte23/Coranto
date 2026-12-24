@@ -2,11 +2,15 @@ package io.github.caffelatte23.coranto.home
 
 import androidx.room.Room
 import io.github.caffelatte23.coranto.TestViewModels
+import io.github.caffelatte23.coranto.core.Block
+import io.github.caffelatte23.coranto.core.Item
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.db.Digest
+import io.github.caffelatte23.coranto.reader.DIGEST
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.time.LocalDate
 
 private const val MINUTE = 60_000L
 
@@ -67,7 +72,12 @@ class HomeViewModelTest {
             val first = add(1)
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
             val before = model.await { it.blocks.isNotEmpty() }
 
@@ -83,7 +93,12 @@ class HomeViewModelTest {
         runBlocking {
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
             model.await { it.tabs.isNotEmpty() }
 
@@ -98,7 +113,12 @@ class HomeViewModelTest {
             val first = add(1)
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
             model.await { it.blocks.isNotEmpty() }
             val second = add(2)
@@ -120,7 +140,12 @@ class HomeViewModelTest {
             val kept = add(2)
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
             model.await { it.ids().size == 2 }
 
@@ -137,7 +162,12 @@ class HomeViewModelTest {
             val other = add(2)
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
 
             val top = model.await { it.blocks.isNotEmpty() }
@@ -163,7 +193,12 @@ class HomeViewModelTest {
             val first = add(1)
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
             model.await { it.blocks.isNotEmpty() }
             add(2)
@@ -187,7 +222,12 @@ class HomeViewModelTest {
             }
             val model =
                 models.track(
-                    HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" })),
+                    HomeViewModel(
+                        articles,
+                        settings,
+                        HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }),
+                        db.digestDao(),
+                    ),
                 )
 
             val state = model.await { it.shelf.isNotEmpty() }
@@ -197,5 +237,85 @@ class HomeViewModelTest {
             old.forEach { articles.setSaved(it, null) }
             val after = model.await { it.shelf.isEmpty() }
             assertEquals(state.blocks, after.blocks)
+        }
+
+    private suspend fun digest(day: LocalDate = LocalDate.now()) =
+        db.digestDao().insert(Digest("$day", "まとめの題", "前書き", "[]", 0))
+
+    private fun model() =
+        models.track(
+            HomeViewModel(articles, settings, HomeRefresh(db.sourceDao(), { it() }, { _, _ -> "" }), db.digestDao()),
+        )
+
+    private fun List<Block>.hasDigest() = any { block -> block.items.any { it.digest } }
+
+    @Test
+    fun digestIsThirdFace() =
+        runBlocking {
+            settings.value = Settings(aiOn = true)
+            (1..5).forEach { add(it) }
+            digest(LocalDate.now().minusDays(1))
+            digest()
+
+            val state = model().await { it.blocks.isNotEmpty() }
+
+            assertEquals(Item(DIGEST, "まとめの題", digest = true), state.blocks.flatMap { it.items }[2])
+            assertEquals("${LocalDate.now()}", state.day)
+        }
+
+    @Test
+    fun yesterdaysDigestIsNotShown() =
+        runBlocking {
+            settings.value = Settings(aiOn = true)
+            add(1)
+            digest(LocalDate.now().minusDays(1))
+
+            assertEquals(false, model().await { it.blocks.isNotEmpty() }.blocks.hasDigest())
+        }
+
+    @Test
+    fun digestNotInTopicTabs() =
+        runBlocking {
+            settings.value = Settings(aiOn = true, topics = listOf(Topic.Android))
+            add(1, Topic.Android)
+            digest()
+            val model = model()
+            model.await { it.blocks.hasDigest() }
+
+            model.select(HomeTab.ByTopic(Topic.Android))
+            assertEquals(false, model.await { it.tab != HomeTab.Top }.blocks.hasDigest())
+            model.select(HomeTab.Fresh)
+            assertEquals(false, model.await { it.tab == HomeTab.Fresh }.blocks.hasDigest())
+        }
+
+    @Test
+    fun aiOffHidesDigest() =
+        runBlocking {
+            settings.value = Settings(aiOn = true)
+            val id = add(1)
+            digest()
+            val model = model()
+            model.await { it.blocks.hasDigest() }
+
+            settings.value = Settings(aiOn = false)
+
+            assertEquals(listOf(id), model.await { !it.blocks.hasDigest() }.ids())
+        }
+
+    @Test
+    fun digestMadeAfterPageIsShownOnRefresh() =
+        runBlocking {
+            settings.value = Settings(aiOn = true)
+            add(1)
+            val model = model()
+            val before = model.await { it.blocks.isNotEmpty() }
+
+            digest()
+            articles.setRead(1, 10)
+            assertEquals(false, model.await { it.cards[1]?.readAt != null }.arrived.hasDigest())
+            model.refresh()
+
+            val after = model.await { it.arrived.hasDigest() }
+            assertEquals(before.blocks, after.blocks)
         }
 }

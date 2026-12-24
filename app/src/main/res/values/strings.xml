@@ -25,6 +25,8 @@
     <string name="article_site">元のサイト</string>
     <string name="article_next">次の記事へ</string>
     <string name="article_end">ここまでで全部です</string>
+    <string name="digest">今日のまとめ</string>
+    <string name="digest_note">興味のメモと、最近読んだ記事をもとにClaudeが選びました。興味のメモは「設定」で変えられます。</string>
     <string name="article_save">あとで読む</string>
     <string name="face_saved">保存済み</string>
     <string name="shelf_title">保存した中から、5分で読める</string>

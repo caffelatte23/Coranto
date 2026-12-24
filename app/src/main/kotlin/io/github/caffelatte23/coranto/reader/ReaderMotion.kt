@@ -1,10 +1,13 @@
 package io.github.caffelatte23.coranto.reader
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,6 +37,11 @@ private const val FLICK = 420
 /** 下のメニューが下がる高さ（dp） */
 private const val NAV = 64
 
+private const val SLIDE = 210
+
+/** 記事を重ねたとき、下のまとめがずれる量（画面の幅に対する割合） */
+private const val SHIFTED = 0.24f
+
 /** 記事の開き閉じ。動いている間の次の操作は、残りを飛ばしてすぐ受ける */
 @Stable
 class ReaderMotion(
@@ -49,17 +57,29 @@ class ReaderMotion(
         private set
     private var job: Job? = null
 
-    private val top get() = (stack.pages.lastOrNull() as? Page.Article)?.id
+    /** まとめの上に重ねた記事の位置。1で重なりきっている */
+    var over by mutableFloatStateOf(1f)
+        private set
+    private val stacked get() = stack.pages.size > 1
+
+    private val top get() = stack.pages.lastOrNull()?.id
 
     fun open(
         id: Long,
         order: List<Long>,
     ) = open(Page.Article(id, order))
 
-    fun open(page: Page.Article) {
+    fun open(page: Page) {
         job?.cancel()
         closing = false
         turner.stop()
+        // まとめから開く記事は、横から重ねる
+        if (stack.pages.isNotEmpty()) {
+            over = 0f
+            stack.open(page)
+            job = scope.launch { slide(1f) }
+            return
+        }
         val face = faceOf(page.id)
         stack.open(page)
         gaze.aim(face)
@@ -74,8 +94,12 @@ class ReaderMotion(
         closing = true
         job =
             scope.launch {
-                aim()
-                gaze.back()
+                if (stacked) {
+                    slide(0f)
+                } else {
+                    aim()
+                    gaze.back()
+                }
                 finish()
             }
     }
@@ -84,20 +108,25 @@ class ReaderMotion(
     fun hold() {
         turner.stop()
         job?.cancel()
-        job = scope.launch { aim() }
+        if (!stacked) job = scope.launch { aim() }
     }
 
-    fun drag(progress: Float) = gaze.drag(progress)
+    fun drag(progress: Float) {
+        if (stacked) over = 1 - progress.coerceIn(0f, 1f) else gaze.drag(progress)
+    }
 
     fun settle() {
         job?.cancel()
-        job = scope.launch { gaze.settle() }
+        job = scope.launch { if (stacked) slide(1f) else gaze.settle() }
     }
+
+    private suspend fun slide(to: Float) = animate(over, to, animationSpec = tween(SLIDE)) { value, _ -> over = value }
 
     private fun finish() {
         job?.cancel()
         closing = false
         stack.close()
+        over = 1f
     }
 
     /** 画面の上での面の位置 */
@@ -105,16 +134,12 @@ class ReaderMotion(
 
     private suspend fun aim() {
         val id = top ?: return
-        if (!visible(id)) {
+        val face = faceOf(id)
+        if (face == null || face.top < gaze.origin.y || face.bottom > gaze.screen.height) {
             anchors.reveal(id)
             withFrameNanos {}
         }
         gaze.aim(faceOf(id))
-    }
-
-    private fun visible(id: Long): Boolean {
-        val face = faceOf(id) ?: return false
-        return face.top >= gaze.origin.y && face.bottom <= gaze.screen.height
     }
 }
 
@@ -130,6 +155,14 @@ fun Modifier.paper(motion: ReaderMotion) = with(motion.gaze) { sheet() }.then(mo
 /** 記事を開くと、下のメニューは下がる */
 fun Modifier.lowered(motion: ReaderMotion) =
     graphicsLayer { translationY = if (motion.stack.pages.isNotEmpty()) NAV.dp.toPx() * motion.gaze.p else 0f }
+
+/** まとめと、その上に重ねた記事の動き */
+fun Modifier.beside(
+    motion: ReaderMotion,
+    under: Boolean,
+) = graphicsLayer {
+    translationX = if (under) -SHIFTED * size.width * motion.over else (1 - motion.over) * size.width
+}
 
 /** 記事を右へ動かすと紙面へ戻る道のりをなぞり、左へ動かすと紙をめくる。端から始まる動きは端末の戻る操作に任せる */
 fun Modifier.sideways(
@@ -169,7 +202,7 @@ private suspend fun AwaitPointerEventScope.forward(
     speed: VelocityTracker,
     onLast: () -> Unit,
 ) {
-    val top = motion.stack.pages.lastOrNull() as? Page.Article
+    val top = motion.stack.pages.lastOrNull()
     val ahead =
         motion.turner.turn.ahead
             ?.takeIf { it.id == top?.id } ?: return
