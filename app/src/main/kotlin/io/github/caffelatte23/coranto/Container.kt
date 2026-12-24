@@ -40,6 +40,7 @@ class Container(
     }
     val syncRunner by lazy { SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis) }
     val bodyLoader by lazy { BodyLoader(http, db.articleDao()) }
+    val actions by lazy { ArticleActions(db.articleDao(), bodyLoader, scope, System::currentTimeMillis) }
 
     /** 画面を閉じても続ける処理に使う */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

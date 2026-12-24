@@ -2,6 +2,7 @@ package io.github.caffelatte23.coranto.reader
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.caffelatte23.coranto.ArticleActions
 import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.ArticleDao
@@ -10,7 +11,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -39,7 +39,7 @@ class ArticleViewModel(
     private val id: Long,
     private val articles: ArticleDao,
     bodies: BodyLoader,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val actions: ArticleActions,
 ) : ViewModel() {
     private var moving = false
 
@@ -65,8 +65,12 @@ class ArticleViewModel(
         viewModelScope.launch { bodies.ensure(id) }
     }
 
+    fun save(on: Boolean) {
+        viewModelScope.launch { actions.save(id, on) }
+    }
+
     fun markRead() {
-        viewModelScope.launch { read() }
+        viewModelScope.launch { actions.finish(id) }
     }
 
     /** この記事を既読にして、[order] の次の未読を [onNext] に渡す。なければ null */
@@ -77,16 +81,11 @@ class ArticleViewModel(
         if (moving) return
         moving = true
         viewModelScope.launch {
-            read()
+            actions.finish(id)
             // 消えた記事は飛ばす
             val cards = articles.cardsById(order)
             val done = cards.filter { it.readAt != null }.map { it.id }.toSet()
             onNext(nextUnread(id, cards.map { it.id }, done))
         }
-    }
-
-    private suspend fun read() {
-        val article = articles.byId(id).first() ?: return
-        if (article.readAt == null) articles.setRead(id, clock())
     }
 }

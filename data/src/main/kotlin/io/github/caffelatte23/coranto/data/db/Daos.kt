@@ -68,8 +68,31 @@ private const val NEWEST = " ORDER BY a.published_at DESC, a.id DESC"
 // Android 10 の SQLite は、1つの文の変数が999個まで
 private const val CHUNK = 900
 
+/** 保存と既読の書き込み。[ArticleDao] から使う */
+abstract class ArticleMarkDao {
+    @Query("UPDATE article SET read_at = :at WHERE id = :id")
+    abstract suspend fun setRead(
+        id: Long,
+        at: Long?,
+    )
+
+    @Query("UPDATE article SET saved_at = :at WHERE id = :id")
+    abstract suspend fun setSaved(
+        id: Long,
+        at: Long?,
+    )
+
+    /** 保存と既読をまとめて書き換える */
+    @Query("UPDATE article SET read_at = :readAt, saved_at = :savedAt WHERE id = :id")
+    abstract suspend fun setMarks(
+        id: Long,
+        readAt: Long?,
+        savedAt: Long?,
+    )
+}
+
 /** 一覧（[ArticleCard]）の問い合わせ。[ArticleDao] から使う */
-abstract class ArticleCardDao {
+abstract class ArticleCardDao : ArticleMarkDao() {
     @Query(
         "SELECT title FROM article WHERE read_at IS NOT NULL OR saved_at IS NOT NULL " +
             "ORDER BY MAX(IFNULL(read_at, 0), IFNULL(saved_at, 0)) DESC LIMIT 30",
@@ -136,18 +159,6 @@ abstract class ArticleDao : ArticleCardDao() {
     /** 追加した id を返す。同じ urlKey があれば例外にするので、先に [byKey] で確かめる */
     @Insert
     abstract suspend fun insert(article: Article): Long
-
-    @Query("UPDATE article SET read_at = :at WHERE id = :id")
-    abstract suspend fun setRead(
-        id: Long,
-        at: Long?,
-    )
-
-    @Query("UPDATE article SET saved_at = :at WHERE id = :id")
-    abstract suspend fun setSaved(
-        id: Long,
-        at: Long?,
-    )
 
     @Query("UPDATE article SET body = :body, minutes = :minutes WHERE id = :id")
     abstract suspend fun setBody(

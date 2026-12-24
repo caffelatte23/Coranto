@@ -3,6 +3,8 @@ package io.github.caffelatte23.coranto.reader
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,6 +18,7 @@ import io.github.caffelatte23.coranto.CorantoApplication
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
+import io.github.caffelatte23.coranto.ui.SnackState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -26,7 +29,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class ArticlePageTest {
@@ -37,6 +39,7 @@ class ArticlePageTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val container get() = (RuntimeEnvironment.getApplication() as CorantoApplication).container
+    private val snack = SnackState()
     private val long = (1..40).joinToString("") { "<p>段落$it の本文です。本文です。本文です。</p>" }
 
     // http でない URL にして、本文の取得が通信しないようにする
@@ -69,7 +72,7 @@ class ArticlePageTest {
     private fun show(vararg ids: Long): ReaderStack {
         val stack = ReaderStack()
         stack.open(Page.Article(ids.first(), ids.toList()))
-        compose.setContent { CorantoTheme(ThemeName.Std) { ReaderLayer(stack, container) } }
+        compose.setContent { CorantoTheme(ThemeName.Std) { ReaderLayer(stack, container, snack) } }
         return stack
     }
 
@@ -162,7 +165,7 @@ class ArticlePageTest {
         compose.onNodeWithText("次の記事へ").performClick()
         await { stack.pages.isEmpty() }
         assertNotNull(readAt(second))
-        assertEquals("ここまでで全部です", ShadowToast.getTextOfLatestToast())
+        assertEquals("ここまでで全部です", snack.message?.text)
     }
 
     @Test
@@ -174,7 +177,7 @@ class ArticlePageTest {
                 rememberSaveable(saver = ReaderStack.Saver) {
                     ReaderStack().apply { open(Page.Article(id, listOf(id))) }
                 }
-            CorantoTheme(ThemeName.Std) { ReaderLayer(stack, container) }
+            CorantoTheme(ThemeName.Std) { ReaderLayer(stack, container, snack) }
         }
         awaitText("段落1 ")
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
@@ -184,4 +187,31 @@ class ArticlePageTest {
         awaitText("段落18 ")
         compose.onNodeWithText("段落18 ", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun bookmarkSavesAndUnsaves() {
+        val id = add(1, long)
+        show(id)
+        awaitText("段落1 ")
+        val bookmark = compose.onNodeWithContentDescription("あとで読む")
+        bookmark.assertIsOff()
+
+        bookmark.performClick()
+
+        await { savedAt(id) != null }
+        bookmark.assertIsOn()
+        assertEquals("あとで読むに保存しました", snack.message?.text)
+        bookmark.performClick()
+        await { savedAt(id) == null }
+        assertEquals("保存をやめました", snack.message?.text)
+    }
+
+    private fun savedAt(id: Long) =
+        runBlocking {
+            container.db
+                .articleDao()
+                .byId(id)
+                .first()
+                ?.savedAt
+        }
 }

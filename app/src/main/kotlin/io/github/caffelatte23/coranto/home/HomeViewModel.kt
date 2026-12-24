@@ -18,14 +18,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 private const val PAGE = 30
 private const val FRESH = 200
 private const val AWAY = 30 * 60_000L
+private const val SHELF = 5
 
-enum class FaceShape { Hero, Tall, Small, Wide, Headline }
+enum class FaceShape { Hero, Tall, Small, Wide, Headline, Shelf }
 
 sealed interface HomeTab {
     data object Top : HomeTab
@@ -44,6 +46,8 @@ data class HomeState(
     val blocks: List<Block> = emptyList(),
     val cards: Map<Long, ArticleCard> = emptyMap(),
     val refreshing: Boolean = false,
+    /** 保存した5分以内の記事のうち、紙面に出ていないもの */
+    val shelf: List<ArticleCard> = emptyList(),
 )
 
 class HomeViewModel(
@@ -68,7 +72,13 @@ class HomeViewModel(
             (if (wanted in tabs) wanted else HomeTab.Top) to tabs
         }.flatMapLatest { (tab, tabs) ->
             val topic = (tab as? HomeTab.ByTopic)?.topic?.name
-            articles.cards(topic, if (tab == HomeTab.Fresh) FRESH else PAGE).map { page(tab, tabs, it) }
+            val newest = articles.cards(topic, if (tab == HomeTab.Fresh) FRESH else PAGE)
+            val saved = if (tab == HomeTab.Top) articles.shelf() else flowOf(emptyList())
+            combine(newest, saved) { cards, shelf ->
+                val state = page(tab, tabs, cards)
+                val shown = state.blocks.flatMap { it.items }.mapTo(mutableSetOf()) { it.id }
+                state.copy(shelf = shelf.filterNot { it.id in shown }.take(SHELF))
+            }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
 
     fun select(tab: HomeTab) {

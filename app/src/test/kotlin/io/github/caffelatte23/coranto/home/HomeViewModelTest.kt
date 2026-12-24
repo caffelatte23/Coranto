@@ -156,4 +156,25 @@ class HomeViewModelTest {
 
             assertEquals(listOf(first), model.await { it.cards[first]?.readAt != null }.ids())
         }
+
+    @Test
+    fun shelfHidesArticlesOnPage() =
+        runBlocking {
+            // 紙面に出るのは新しい30件。古い記事は紙面の外になる
+            val old = (1..6).map { add(it) }
+            val shown = (7..36).map { add(it) }
+            (old + shown.last()).forEachIndexed { index, id ->
+                articles.setBody(id, "<p>本文</p>", 3)
+                articles.setSaved(id, index.toLong())
+            }
+            val model = HomeViewModel(articles, settings)
+
+            val state = model.await { it.shelf.isNotEmpty() }
+
+            // 保存が新しい順に5件まで
+            assertEquals(old.reversed().take(5), state.shelf.map { it.id })
+            old.forEach { articles.setSaved(it, null) }
+            val after = model.await { it.shelf.isEmpty() }
+            assertEquals(state.blocks, after.blocks)
+        }
 }

@@ -58,10 +58,18 @@ fun Home(
     now: Long,
     onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onShowAll: () -> Unit = {},
 ) {
     var saved by rememberSaveable { mutableStateOf(HomeTab.Top.key) }
     LaunchedEffect(saved, onSelect) { onSelect(tabOf(saved)) }
-    HomeScreen(state, onSelect = { saved = it.key }, onOpen = onOpen, modifier = modifier, now = now)
+    HomeScreen(
+        state,
+        onSelect = { saved = it.key },
+        onOpen = onOpen,
+        modifier = modifier,
+        now = now,
+        onShowAll = onShowAll,
+    )
 }
 
 private val HomeTab.key: String
@@ -83,6 +91,7 @@ fun HomeScreen(
     onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
+    onShowAll: () -> Unit = {},
 ) {
     // 読み込み前に並べると、戻したスクロール位置が先頭に切り詰められる
     if (state.tabs.isEmpty()) return
@@ -95,6 +104,11 @@ fun HomeScreen(
             item { Spacer(Modifier.height(14.dp)) }
             if (state.blocks.isEmpty()) item { Empty() }
             itemsIndexed(state.blocks) { index, block ->
+                // 棚は地の色を画面の端まで敷く
+                if (block == Block.Shelf && state.shelf.isNotEmpty()) {
+                    Shelf(state.shelf, onOpen, onShowAll)
+                    return@itemsIndexed
+                }
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     if (state.tab == HomeTab.Fresh && block is Block.Headline) {
                         val card = state.cards.getValue(block.item.id)
@@ -198,7 +212,7 @@ private fun BlockView(
             Single(block.item, FaceShape.Headline, 16.dp)
         }
 
-        // 棚は Task 12。それまでは、棚がないときの余白だけを空ける
+        // 棚に出す記事がないときは、余白だけを空ける
         Block.Shelf -> {
             Spacer(Modifier.height(24.dp))
         }

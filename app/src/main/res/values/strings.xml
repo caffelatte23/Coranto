@@ -25,4 +25,22 @@
     <string name="article_site">元のサイト</string>
     <string name="article_next">次の記事へ</string>
     <string name="article_end">ここまでで全部です</string>
+    <string name="article_save">あとで読む</string>
+    <string name="face_saved">保存済み</string>
+    <string name="shelf_title">保存した中から、5分で読める</string>
+    <string name="shelf_all">すべて</string>
+    <string name="saved_todo">これから</string>
+    <string name="saved_done">読んだ</string>
+    <string name="saved_quick">5分で読める</string>
+    <string name="saved_long">じっくり読む</string>
+    <string name="saved_minutes">約%1$d分</string>
+    <string name="saved_read">読みました</string>
+    <string name="saved_note">読み終わった記事は「読んだ」に移ります。</string>
+    <string name="saved_empty_todo">とっておいた記事はありません</string>
+    <string name="saved_empty_todo_hint">ホームの記事を右へ動かすと、ここに入ります。</string>
+    <string name="saved_empty_done">まだ読み終えた記事はありません</string>
+    <string name="saved_empty_done_hint">最後まで読んだ記事が、ここに並びます。</string>
+    <string name="snack_saved">あとで読むに保存しました</string>
+    <string name="snack_unsaved">保存をやめました</string>
+    <string name="snack_undo">元に戻す</string>
 </resources>

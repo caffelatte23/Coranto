@@ -1,12 +1,17 @@
 package io.github.caffelatte23.coranto.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -86,5 +91,24 @@ class HomeScreenTest {
         restoration.emulateSavedInstanceStateRestore()
 
         compose.onNodeWithText("記事29").assertIsDisplayed()
+    }
+
+    @Test
+    fun drawsShelfOnlyWhenItHasArticles() {
+        var state by mutableStateOf(state(card(1)).let { it.copy(blocks = it.blocks + Block.Shelf) })
+        compose.setContent { CorantoTheme(ThemeName.Std) { HomeScreen(state, onSelect = {}, onOpen = {}) } }
+        compose.onNodeWithText("保存した中から、5分で読める").assertDoesNotExist()
+
+        state = state.copy(shelf = listOf(card(2)))
+
+        compose.onNodeWithText("保存した中から、5分で読める").assertIsDisplayed()
+        compose.onNodeWithText("記事2", substring = true).assertHasClickAction()
+    }
+
+    @Test
+    fun savedFaceSaysSo() {
+        show(state(card(1).copy(savedAt = 1)))
+
+        compose.onNodeWithText("記事1", substring = true).assert(hasStateDescription("保存済み"))
     }
 }

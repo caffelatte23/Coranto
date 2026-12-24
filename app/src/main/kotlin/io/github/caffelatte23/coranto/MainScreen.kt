@@ -43,8 +43,12 @@ import io.github.caffelatte23.coranto.home.HomeViewModel
 import io.github.caffelatte23.coranto.reader.Page
 import io.github.caffelatte23.coranto.reader.ReaderLayer
 import io.github.caffelatte23.coranto.reader.ReaderStack
+import io.github.caffelatte23.coranto.saved.SavedScreen
+import io.github.caffelatte23.coranto.saved.SavedViewModel
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
+import io.github.caffelatte23.coranto.ui.SnackHost
+import io.github.caffelatte23.coranto.ui.SnackState
 
 // 選択中の印の幅。項目の 30%〜70%
 private const val BAR = 0.4f
@@ -60,6 +64,7 @@ fun MainScreen(
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val stack = rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() }
     val reading = stack.pages.isNotEmpty()
+    val snack = remember { SnackState() }
     // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
     LifecycleStartEffect(Unit) {
         now = System.currentTimeMillis()
@@ -76,14 +81,16 @@ fun MainScreen(
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
-                            Home(state, home::select, now, onOpen = { id ->
-                                val order = state.blocks.flatMap { it.items }.map { it.id }
+                            Home(state, home::select, now, onShowAll = { tab = MainTab.Saved }, onOpen = { id ->
+                                val shelf = state.shelf.map { it.id }
+                                val page = state.blocks.flatMap { it.items }.map { it.id }
+                                val order = if (id in shelf) shelf else page
                                 stack.open(Page.Article(id, order))
                             })
                         }
 
                         MainTab.Saved -> {
-                            Placeholder(stringResource(R.string.nav_saved))
+                            SavedRoute(container, onOpen = { id, order -> stack.open(Page.Article(id, order)) })
                         }
 
                         MainTab.Sources -> {
@@ -94,8 +101,28 @@ fun MainScreen(
             }
             BottomNav(tab, onSelect = { tab = it })
         }
-        if (reading) ReaderLayer(stack, container)
+        if (reading) ReaderLayer(stack, container, snack)
+        // 記事のフッターと下のメニューにかからない高さに出す
+        val above = if (reading) 84.dp else 70.dp
+        SnackHost(
+            snack,
+            Modifier
+                .align(
+                    Alignment.BottomCenter,
+                ).safeDrawingPadding()
+                .padding(start = 12.dp, end = 12.dp, bottom = above),
+        )
     }
+}
+
+@Composable
+private fun SavedRoute(
+    container: Container,
+    onOpen: (Long, List<Long>) -> Unit,
+    model: SavedViewModel = viewModel { SavedViewModel(container.db.articleDao(), container.actions) },
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    state?.let { SavedScreen(it, onOpen) }
 }
 
 /** 中身は後の Task で作る */
