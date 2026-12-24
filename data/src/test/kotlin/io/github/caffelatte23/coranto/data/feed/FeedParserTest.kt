@@ -33,7 +33,31 @@ class FeedParserTest {
 
     @Test fun readsAtom() = runTest { fixture("atom.xml") }
 
-    @Test fun readsRdf() = runTest { fixture("rdf.xml") }
+    @Test fun readsRdf() =
+        runTest {
+            val entries = fixture("rdf.xml").entries
+            assertNull(entries.first().imageUrl)
+            assertEquals("https://example.com/photo", entries.last().imageUrl)
+        }
+
+    @Test fun usesNonMediaEnclosureOnlyWhenImageIsMissing() =
+        runTest {
+            val feed =
+                parse(
+                    """
+                    <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+                      <item><link>/1</link><enclosure type="false" length="0" url="/photo"/></item>
+                      <item><link>/2</link><enclosure type="Audio/mpeg" url="/sound"/></item>
+                      <item><link>/3</link><enclosure type="video/mp4" url="/movie"/></item>
+                      <item><link>/4</link><media:thumbnail url="/thumb"/><enclosure type="false" url="/other"/></item>
+                    </channel></rss>
+                    """.trimIndent(),
+                )
+            assertEquals(
+                listOf("https://example.com/photo", null, null, "https://example.com/thumb"),
+                feed.entries.map { it.imageUrl },
+            )
+        }
 
     @Test fun readsJsonFeed() =
         runTest {

@@ -4,5 +4,7 @@
     <title>記事</title><link>https://example.com/posts/1</link>
     <dc:subject>Kotlin</dc:subject><dc:date>2026-12-23T12:10:00Z</dc:date>
   </item>
-  <item rdf:about="https://example.com/2"><link>/2</link></item>
+  <item rdf:about="https://example.com/2" xmlns:hatena="http://www.hatena.ne.jp/info/xmlns#">
+    <link>/2</link><hatena:imageurl>/photo</hatena:imageurl>
+  </item>
 </rdf:RDF>
