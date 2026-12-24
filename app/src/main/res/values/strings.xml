@@ -130,4 +130,7 @@
     <string name="ai_cancel">キャンセル</string>
     <string name="ai_save">保存</string>
     <string name="ai_failed">APIキーを保存できませんでした</string>
+    <string name="ai_check_key">APIキーを確かめてください</string>
+    <string name="ai_check_billing">Claudeの支払いか上限を確かめてください</string>
+    <string name="ai_check_limit">まとめを作れませんでした。Claudeの利用上限も確かめてください</string>
 </resources>

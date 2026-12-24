@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.data.digest.StopReason
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Sheet
 import kotlinx.coroutines.CancellationException
@@ -51,6 +52,7 @@ internal fun AiSettings(
     hasKey: Boolean,
     onToggle: (Boolean) -> Unit,
     onInterest: (String) -> Unit,
+    reason: StopReason? = null,
     onSave: suspend (String, Boolean) -> Unit,
 ) {
     var editor by remember { mutableStateOf<Editor?>(null) }
@@ -58,6 +60,7 @@ internal fun AiSettings(
     SwitchRow(stringResource(R.string.ai_digest), settings.aiOn && hasKey, { on ->
         if (on && !hasKey) editor = Editor.Enable else onToggle(on)
     })
+    if (reason != null) FailureNote(reason)
     val status = if (hasKey) R.string.ai_set else R.string.ai_unset
     ValueRow(stringResource(R.string.ai_key), stringResource(status), { editor = Editor.Key })
     ValueRow(stringResource(R.string.ai_interest), "", { editor = Editor.Interest }, note = settings.interest)
@@ -75,6 +78,21 @@ internal fun AiSettings(
 
         null -> {}
     }
+}
+
+@Composable
+private fun FailureNote(reason: StopReason) {
+    val message =
+        when (reason) {
+            StopReason.Key -> R.string.ai_check_key
+            StopReason.Billing -> R.string.ai_check_billing
+            StopReason.Bad -> R.string.ai_check_limit
+        }
+    BasicText(
+        stringResource(message),
+        Modifier.padding(vertical = 8.dp),
+        CorantoTheme.type.meta.copy(color = CorantoTheme.colors.ink, fontSize = 13.sp, lineHeight = 21.sp),
+    )
 }
 
 @Composable

@@ -39,6 +39,12 @@ class SettingStore(
     private val mutex = Mutex()
 
     val settings: Flow<Settings> = dao.all().map(::decode).distinctUntilChanged()
+    val aiAttempts: Flow<String> =
+        dao
+            .all()
+            .map { rows ->
+                rows.firstOrNull { it.key == AITRY }?.value.orEmpty()
+            }.distinctUntilChanged()
 
     suspend fun update(change: (Settings) -> Settings) =
         mutex.withLock {
