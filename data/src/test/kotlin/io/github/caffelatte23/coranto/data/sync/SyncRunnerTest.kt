@@ -34,7 +34,7 @@ class SyncRunnerTest {
     private var now = Instant.parse("2026-12-23T12:00:00Z").toEpochMilli()
     private val http = OkHttpClient()
 
-    private fun runner(client: OkHttpClient = http) = SyncRunner(db, FeedClient(client), FeedParser()) { now }
+    private fun runner(client: OkHttpClient = http) = SyncRunner(db, FeedClient(client), FeedParser(), { now })
 
     private val sync = runner()
 
