@@ -32,11 +32,15 @@ sealed interface ArticleState {
         /** 本文がまだないか、取れなかった */
         val summaryOnly: Boolean,
         val related: List<ArticleCard>,
+        /** 次にめくる記事。最後なら null */
+        val next: Long? = null,
     ) : ArticleState
 }
 
 class ArticleViewModel(
     private val id: Long,
+    /** 開いた元の並び。次の記事はこの順に選ぶ */
+    private val order: List<Long>,
     private val articles: ArticleDao,
     bodies: BodyLoader,
     private val actions: ArticleActions,
@@ -55,7 +59,7 @@ class ArticleViewModel(
                 val same = article.topic?.let { articles.cards(it, RELATED + 1) } ?: flowOf(emptyList())
                 same.map { cards ->
                     val related = cards.filter { it.id != id }.take(RELATED)
-                    ArticleState.Ready(card, parts, article.body.isNullOrBlank(), related)
+                    ArticleState.Ready(card, parts, article.body.isNullOrBlank(), related, upcoming())
                 }
             }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, ArticleState.Loading)
@@ -73,19 +77,20 @@ class ArticleViewModel(
         viewModelScope.launch { actions.finish(id) }
     }
 
-    /** この記事を既読にして、[order] の次の未読を [onNext] に渡す。なければ null */
-    fun next(
-        order: List<Long>,
-        onNext: (Long?) -> Unit,
-    ) {
+    /** この記事を既読にして、次の未読を [onNext] に渡す。なければ null */
+    fun next(onNext: (Long?) -> Unit) {
         if (moving) return
         moving = true
         viewModelScope.launch {
             actions.finish(id)
-            // 消えた記事は飛ばす
-            val cards = articles.cardsById(order)
-            val done = cards.filter { it.readAt != null }.map { it.id }.toSet()
-            onNext(nextUnread(id, cards.map { it.id }, done))
+            onNext(upcoming())
         }
+    }
+
+    private suspend fun upcoming(): Long? {
+        // 消えた記事は飛ばす
+        val cards = articles.cardsById(order)
+        val done = cards.filter { it.readAt != null }.map { it.id }.toSet()
+        return nextUnread(id, cards.map { it.id }, done)
     }
 }

@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
@@ -57,20 +59,34 @@ fun ReaderLayer(
         }
     }
     val holder = rememberSaveableStateHolder()
+    val end = stringResource(R.string.article_end)
+    val onLast = remember(snack, end) { { snack.show(end) } }
     val platform = LocalUriHandler.current
     val links = remember(platform) { webOnly(platform) }
     CompositionLocalProvider(LocalUriHandler provides links) {
         // 下の紙面に触れないようにする。閉じている途中は、次の操作を受ける
-        val block = if (motion.closing) Modifier else Modifier.pointerInput(Unit) {}.dragBack(motion)
-        Box(
-            modifier
-                .fillMaxSize()
-                .then(with(motion.gaze) { Modifier.article() })
-                .background(CorantoTheme.colors.bg)
-                .then(block)
-                .safeDrawingPadding(),
-        ) {
-            holder.SaveableStateProvider(page.id) { ArticleRoute(page, motion, container, snack) }
+        val block = if (motion.closing) Modifier else Modifier.pointerInput(Unit) {}.sideways(motion, onLast)
+        Box(modifier.fillMaxSize().then(with(motion.gaze) { Modifier.article() }).then(block)) {
+            val under =
+                motion.turner.turn.under
+                    ?.takeIf { it != page.id }
+            listOfNotNull(under?.let { page.copy(id = it) }, page).forEach { shown ->
+                // めくり終わりで下の紙が一番上になっても、作り直さない
+                key(shown.id) {
+                    val front = shown.id == page.id
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .sheetOfPaper(motion.turner.turn, front)
+                            .background(CorantoTheme.colors.bg)
+                            .safeDrawingPadding(),
+                    ) {
+                        holder.SaveableStateProvider(shown.id) {
+                            ArticleRoute(shown, motion, container, snack, front)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -107,9 +123,10 @@ private fun ArticleRoute(
     motion: ReaderMotion,
     container: Container,
     snack: SnackState,
+    front: Boolean,
     model: ArticleViewModel =
         viewModel(rememberPageOwner()) {
-            ArticleViewModel(page.id, container.db.articleDao(), container.bodyLoader, container.actions)
+            ArticleViewModel(page.id, page.order, container.db.articleDao(), container.bodyLoader, container.actions)
         },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -121,10 +138,12 @@ private fun ArticleRoute(
         ArticleState.Loading -> {}
 
         ArticleState.Missing -> {
-            LaunchedEffect(motion) { motion.close() }
+            LaunchedEffect(motion) { if (front) motion.close() }
         }
 
         is ArticleState.Ready -> {
+            // 本文が出たときには、めくれるようにしておく
+            SideEffect { if (front) motion.turner.turn.ahead = Ahead(page.id, current.next, model::markRead) }
             ArticlePage(
                 current,
                 PageActions(
@@ -136,9 +155,9 @@ private fun ArticleRoute(
                     },
                     onRead = model::markRead,
                     onNext = {
-                        model.next(page.order) { next ->
+                        model.next { next ->
                             if (next != null) {
-                                motion.stack.replaceTop(page.copy(id = next))
+                                motion.turner.turnTo(next)
                             } else {
                                 snack.show(end)
                                 motion.close()

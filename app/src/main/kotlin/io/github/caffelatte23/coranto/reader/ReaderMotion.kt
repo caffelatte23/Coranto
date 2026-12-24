@@ -11,8 +11,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.ui.Edge
 import io.github.caffelatte23.coranto.ui.awaitSideways
@@ -21,8 +25,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** 指で戻すとき、ここを超えて離すと戻る（画面の幅に対する割合） */
+/** 指で戻す・めくるとき、ここを超えて離すと決まる（画面の幅に対する割合） */
 private const val BEYOND = 0.3f
+
+/** これより速く左へ弾いたら、手前で離してもめくる（dp/秒） */
+private const val FLICK = 420
 
 /** 下のメニューが下がる高さ（dp） */
 private const val NAV = 64
@@ -35,6 +42,7 @@ class ReaderMotion(
 ) {
     val anchors = Anchors()
     val gaze = GazeState(scope, open = stack.pages.isNotEmpty())
+    val turner = PageTurner(stack, scope)
 
     /** 閉じている途中。この間は、下の紙面に触れる */
     var closing by mutableStateOf(false)
@@ -51,6 +59,7 @@ class ReaderMotion(
     fun open(page: Page.Article) {
         job?.cancel()
         closing = false
+        turner.stop()
         val face = faceOf(page.id)
         stack.open(page)
         gaze.aim(face)
@@ -60,6 +69,7 @@ class ReaderMotion(
     fun close() {
         // 閉じている途中でもう一度戻ったら、すぐに閉じる
         if (closing) return finish()
+        turner.stop()
         job?.cancel()
         closing = true
         job =
@@ -72,6 +82,7 @@ class ReaderMotion(
 
     /** 指で戻し始めるとき、戻り先の面を先に決める */
     fun hold() {
+        turner.stop()
         job?.cancel()
         job = scope.launch { aim() }
     }
@@ -120,20 +131,62 @@ fun Modifier.paper(motion: ReaderMotion) = with(motion.gaze) { sheet() }.then(mo
 fun Modifier.lowered(motion: ReaderMotion) =
     graphicsLayer { translationY = if (motion.stack.pages.isNotEmpty()) NAV.dp.toPx() * motion.gaze.p else 0f }
 
-/** 記事を右へ動かすと、紙面へ戻る道のりをなぞる。端から始まる動きは端末の戻る操作に任せる */
-fun Modifier.dragBack(motion: ReaderMotion) =
-    pointerInput(motion) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val inside = down.position.x >= Edge.toPx() && down.position.x <= size.width - Edge.toPx()
-            var moved = (if (inside) awaitSideways(down) else null) ?: return@awaitEachGesture
-            if (moved <= 0) return@awaitEachGesture
-            motion.hold()
-            val released =
-                follow(down) { delta ->
-                    moved += delta
-                    motion.drag(moved / size.width)
-                }
-            if (released && moved > size.width * BEYOND) motion.close() else motion.settle()
-        }
+/** 記事を右へ動かすと紙面へ戻る道のりをなぞり、左へ動かすと紙をめくる。端から始まる動きは端末の戻る操作に任せる */
+fun Modifier.sideways(
+    motion: ReaderMotion,
+    onLast: () -> Unit,
+) = pointerInput(motion, onLast) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        motion.turner.landNow()
+        val inside = down.position.x >= Edge.toPx() && down.position.x <= size.width - Edge.toPx()
+        val moved = (if (inside) awaitSideways(down) else null) ?: return@awaitEachGesture
+        if (moved > 0) back(motion, down, moved) else forward(motion, down, moved, onLast)
     }
+}
+
+private suspend fun AwaitPointerEventScope.back(
+    motion: ReaderMotion,
+    down: PointerInputChange,
+    start: Float,
+) {
+    var moved = start
+    motion.hold()
+    val released =
+        follow(down) { delta ->
+            moved += delta
+            motion.drag(moved / size.width)
+        }
+    if (released && moved > size.width * BEYOND) motion.close() else motion.settle()
+}
+
+private suspend fun AwaitPointerEventScope.forward(
+    motion: ReaderMotion,
+    down: PointerInputChange,
+    start: Float,
+    onLast: () -> Unit,
+) {
+    val top = motion.stack.pages.lastOrNull() as? Page.Article
+    val ahead =
+        motion.turner.turn.ahead
+            ?.takeIf { it.id == top?.id } ?: return
+    var moved = start
+    val speed = VelocityTracker()
+    motion.turner.stop()
+    motion.turner.turn.under = ahead.next
+    val released =
+        follow(down) { delta ->
+            moved += delta
+            speed.addPosition(currentEvent.changes.first().uptimeMillis, Offset(moved, 0f))
+            motion.turner.turn.drag(-moved / size.width)
+        }
+    val flicked = speed.calculateVelocity().x < -FLICK.dp.toPx()
+    val meant = released && (flicked || -moved > size.width * BEYOND)
+    if (meant && ahead.next != null) {
+        ahead.markRead()
+        motion.turner.turnTo(ahead.next)
+    } else {
+        if (meant) onLast()
+        motion.turner.turnBack()
+    }
+}
