@@ -8,8 +8,35 @@ import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+/** 取得の結果と通知の書き込み。[SourceDao] から使う */
+interface SourceStateDao {
+    @Query("UPDATE source SET error = :error WHERE id = :id")
+    suspend fun setError(
+        id: Long,
+        error: String,
+    )
+
+    @Query(
+        "UPDATE source SET fetched_at = :at, feed_url = :url, etag = :etag, last_modified = :modified, " +
+            "error = NULL WHERE id = :id",
+    )
+    suspend fun fetched(
+        id: Long,
+        at: Long,
+        url: String,
+        etag: String?,
+        modified: String?,
+    )
+
+    @Query("UPDATE source SET notify = :on WHERE id = :id")
+    suspend fun setNotify(
+        id: Long,
+        on: Boolean,
+    )
+}
+
 @Dao
-interface SourceDao {
+interface SourceDao : SourceStateDao {
     @Query("SELECT * FROM source ORDER BY id")
     fun all(): Flow<List<Source>>
 
@@ -31,24 +58,6 @@ interface SourceDao {
 
     @Update
     suspend fun update(source: Source)
-
-    @Query("UPDATE source SET error = :error WHERE id = :id")
-    suspend fun setError(
-        id: Long,
-        error: String,
-    )
-
-    @Query(
-        "UPDATE source SET fetched_at = :at, feed_url = :url, etag = :etag, last_modified = :modified, " +
-            "error = NULL WHERE id = :id",
-    )
-    suspend fun fetched(
-        id: Long,
-        at: Long,
-        url: String,
-        etag: String?,
-        modified: String?,
-    )
 
     @Query("DELETE FROM source WHERE id = :id")
     suspend fun delete(id: Long)

@@ -43,4 +43,19 @@
     <string name="snack_saved">あとで読むに保存しました</string>
     <string name="snack_unsaved">保存をやめました</string>
     <string name="snack_undo">元に戻す</string>
+    <string name="sheet_close">閉じる</string>
+    <string name="sources_feeds">フィード</string>
+    <string name="sources_retry">再試行</string>
+    <string name="sources_busy">取得中</string>
+    <string name="sources_fetching">取得しています</string>
+    <string name="sources_never">まだ取得していません</string>
+    <string name="sources_updated">%1$sに更新</string>
+    <string name="sources_updated_now">いま更新</string>
+    <string name="sources_gone">フィードが見つかりません</string>
+    <string name="sources_failed">取得できませんでした</string>
+    <string name="sources_network">つながりませんでした</string>
+    <string name="sources_notify">新着を知らせる</string>
+    <string name="sources_remove">このソースを外す</string>
+    <string name="sources_remove_note">保存していない記事も消えます。保存した記事は残ります。</string>
+    <string name="sources_remove_confirm">もう一度押して外す</string>
 </resources>
