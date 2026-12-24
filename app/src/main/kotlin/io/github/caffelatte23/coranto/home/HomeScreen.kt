@@ -123,13 +123,14 @@ fun HomeScreen(
     if (state.tabs.isEmpty()) return
     val holder = rememberSaveableStateHolder()
     val tabScroll = rememberScrollState()
-    val list = rememberLazyListState()
     val press = rememberPress(state.refreshing, onRefresh)
     val entrance = rememberEntrance(state.blocks.isNotEmpty())
     val order = state.blocks.flatMap { it.items }.map { it.id }
     val side = if (rememberForward(state)) SIDE else -SIDE
     val moved = Modifier.settle(state.tab.key, x = side)
     holder.SaveableStateProvider(state.tab.key) {
+        // 分野ごとに、スクロールした位置を残す
+        val list = rememberLazyListState()
         // ロゴ・分野・刷る帯・届いた記事・余白の次から、紙面が並ぶ
         val faces =
             modifier.fillMaxSize().nestedScroll(press).revealing(list) { id ->
