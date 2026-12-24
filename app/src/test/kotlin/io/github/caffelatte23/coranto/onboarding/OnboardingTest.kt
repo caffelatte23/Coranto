@@ -19,6 +19,7 @@ import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.CorantoApplication
 import io.github.caffelatte23.coranto.MainActivity
 import io.github.caffelatte23.coranto.MainScreen
+import io.github.caffelatte23.coranto.OnboardedRule
 import io.github.caffelatte23.coranto.TestViewModels
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.data.SettingStore
@@ -153,6 +154,9 @@ class OnboardingScreenTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @get:Rule(order = 2)
+    val onboarded = OnboardedRule()
+
     private val app = RuntimeEnvironment.getApplication() as CorantoApplication
     private val container = app.container
 
@@ -245,7 +249,7 @@ class OnboardingScreenTest {
 
     @Test
     fun onboardedUserStartsOnHome() {
-        runBlocking { container.settingStore.update { it.copy(onboarded = true) } }
+        onboarded.finishOnboarding()
 
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("まだ記事がありません")

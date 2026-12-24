@@ -19,6 +19,9 @@ class ShareTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
+    @get:Rule
+    val onboarded = OnboardedRule()
+
     private val context get() = RuntimeEnvironment.getApplication()
 
     private fun has(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -31,8 +34,7 @@ class ShareTest {
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, "題名 https://example.com/a")
 
-        val app = context as CorantoApplication
-        runBlocking { app.container.settingStore.update { it.copy(onboarded = true) } }
+        onboarded.finishOnboarding()
 
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             compose.waitUntil(30_000) { has("https://example.com/a") }
