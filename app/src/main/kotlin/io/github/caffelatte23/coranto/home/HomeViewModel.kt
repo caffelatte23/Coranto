@@ -1,0 +1,122 @@
+package io.github.caffelatte23.coranto.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.caffelatte23.coranto.core.Block
+import io.github.caffelatte23.coranto.core.Item
+import io.github.caffelatte23.coranto.core.Topic
+import io.github.caffelatte23.coranto.core.frontPage
+import io.github.caffelatte23.coranto.core.items
+import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.data.db.ArticleCard
+import io.github.caffelatte23.coranto.data.db.ArticleDao
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+private const val PAGE = 30
+private const val FRESH = 200
+private const val AWAY = 30 * 60_000L
+
+enum class FaceShape { Hero, Tall, Small, Wide, Headline }
+
+sealed interface HomeTab {
+    data object Top : HomeTab
+
+    data object Fresh : HomeTab
+
+    data class ByTopic(
+        val topic: Topic,
+    ) : HomeTab
+}
+
+data class HomeState(
+    val tab: HomeTab = HomeTab.Top,
+    /** 読み込みが終わるまでは空 */
+    val tabs: List<HomeTab> = emptyList(),
+    val blocks: List<Block> = emptyList(),
+    val cards: Map<Long, ArticleCard> = emptyMap(),
+    val refreshing: Boolean = false,
+)
+
+class HomeViewModel(
+    private val articles: ArticleDao,
+    settings: Flow<Settings>,
+) : ViewModel() {
+    private val selected = MutableStateFlow<HomeTab>(HomeTab.Top)
+    private val generation = MutableStateFlow(0)
+
+    // 一度組んだ紙面は、組み直すまで動かさない
+    private val pages = mutableMapOf<HomeTab, List<Block>>()
+    private var stoppedAt: Long? = null
+
+    private val tabs =
+        settings
+            .map { listOf(HomeTab.Top, HomeTab.Fresh) + it.topics.map(HomeTab::ByTopic) }
+            .distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: StateFlow<HomeState> =
+        combine(selected, tabs, generation) { wanted, tabs, _ ->
+            (if (wanted in tabs) wanted else HomeTab.Top) to tabs
+        }.flatMapLatest { (tab, tabs) ->
+            val topic = (tab as? HomeTab.ByTopic)?.topic?.name
+            articles.cards(topic, if (tab == HomeTab.Fresh) FRESH else PAGE).map { page(tab, tabs, it) }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
+
+    fun select(tab: HomeTab) {
+        selected.value = tab
+    }
+
+    fun rebuild() {
+        pages.clear()
+        generation.value++
+    }
+
+    fun onStart(now: Long) {
+        val stopped = stoppedAt ?: return
+        stoppedAt = null
+        if (now - stopped >= AWAY) rebuild()
+    }
+
+    fun onStop(now: Long) {
+        stoppedAt = now
+    }
+
+    private suspend fun page(
+        tab: HomeTab,
+        tabs: List<HomeTab>,
+        newest: List<ArticleCard>,
+    ): HomeState {
+        var blocks = pages[tab].orEmpty()
+        val ids = blocks.flatMap { it.items }.map { it.id }
+        // 組んだ記事は、新しい順の件数から外れても読み直す
+        var cards = articles.cardsById(ids).associateBy { it.id }
+        // まだ組んでいないか、面の記事が消えた
+        if (blocks.isEmpty() || cards.size < ids.size) {
+            blocks = build(tab, newest)
+            cards = newest.associateBy { it.id }
+            if (blocks.isEmpty()) pages.remove(tab) else pages[tab] = blocks
+        }
+        return HomeState(tab, tabs, blocks, cards)
+    }
+}
+
+private fun build(
+    tab: HomeTab,
+    newest: List<ArticleCard>,
+): List<Block> {
+    val items = newest.map { Item(it.id, it.title) }
+    return when (tab) {
+        HomeTab.Top -> frontPage(items)
+        HomeTab.Fresh -> items.map(Block::Headline)
+        is HomeTab.ByTopic -> frontPage(items) - Block.Shelf
+    }
+}

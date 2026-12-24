@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Coranto</string>
+    <string name="nav_home">ホーム</string>
+    <string name="nav_saved">あとで読む</string>
+    <string name="nav_sources">ソース</string>
+    <string name="tab_top">トップ</string>
+    <string name="tab_fresh">新着</string>
+    <string name="home_empty">まだ記事がありません</string>
+    <string name="time_now">いま</string>
+    <string name="time_minutes">%1$d分前</string>
+    <string name="time_hours">%1$d時間前</string>
+    <string name="time_yesterday">昨日</string>
+    <string name="time_days">%1$d日前</string>
+    <string name="time_last_week">先週</string>
+    <string name="time_date">%1$d月%2$d日</string>
+    <string name="source_more">"%1$s　ほか%2$d件"</string>
+    <string name="meta_time">"　%1$s"</string>
+    <string name="meta_read">"　既読"</string>
 </resources>

@@ -1,0 +1,152 @@
+package io.github.caffelatte23.coranto
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.caffelatte23.coranto.home.Home
+import io.github.caffelatte23.coranto.home.HomeViewModel
+import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.Hairline
+
+// 選択中の印の幅。項目の 30%〜70%
+private const val BAR = 0.4f
+
+@Composable
+fun MainScreen(
+    container: Container,
+    modifier: Modifier = Modifier,
+    home: HomeViewModel = viewModel { HomeViewModel(container.db.articleDao(), container.settingStore.settings) },
+) {
+    var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
+    val holder = rememberSaveableStateHolder()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
+    LifecycleStartEffect(Unit) {
+        now = System.currentTimeMillis()
+        home.onStart(now)
+        onStopOrDispose { home.onStop(System.currentTimeMillis()) }
+    }
+
+    Column(modifier.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            holder.SaveableStateProvider(tab) {
+                when (tab) {
+                    MainTab.Home -> {
+                        val state by home.state.collectAsStateWithLifecycle()
+                        Home(state, home::select, now, onOpen = {})
+                    }
+
+                    MainTab.Saved -> {
+                        Placeholder(stringResource(R.string.nav_saved))
+                    }
+
+                    MainTab.Sources -> {
+                        Placeholder(stringResource(R.string.nav_sources))
+                    }
+                }
+            }
+        }
+        BottomNav(tab, onSelect = { tab = it })
+    }
+}
+
+/** 中身は後の Task で作る */
+@Composable
+private fun Placeholder(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    BasicText(
+        title,
+        modifier.padding(start = 16.dp, top = 6.dp).semantics { heading() },
+        style =
+            CorantoTheme.type.logo.copy(
+                color = CorantoTheme.colors.ink,
+                fontSize = 28.sp,
+                letterSpacing = (-0.02).em,
+            ),
+    )
+}
+
+@Composable
+private fun BottomNav(
+    selected: MainTab,
+    onSelect: (MainTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CorantoTheme.colors
+    Column(modifier) {
+        Hairline()
+        Row(Modifier.padding(horizontal = 16.dp).height(IntrinsicSize.Min)) {
+            MainTab.entries.forEach { tab ->
+                val on = tab == selected
+                val label =
+                    when (tab) {
+                        MainTab.Home -> R.string.nav_home
+                        MainTab.Saved -> R.string.nav_saved
+                        MainTab.Sources -> R.string.nav_sources
+                    }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .heightIn(min = 57.dp)
+                        .selectable(on, role = Role.Tab) { onSelect(tab) },
+                    Alignment.Center,
+                ) {
+                    BasicText(
+                        stringResource(label),
+                        style =
+                            (if (on) CorantoTheme.type.tile else CorantoTheme.type.meta).copy(
+                                color = if (on) colors.ink else colors.mut,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center,
+                            ),
+                    )
+                    if (on) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth(BAR)
+                                .height(3.dp)
+                                .background(colors.co),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
