@@ -2,6 +2,7 @@ package io.github.caffelatte23.coranto.saved
 
 import androidx.room.Room
 import io.github.caffelatte23.coranto.ArticleActions
+import io.github.caffelatte23.coranto.TestViewModels
 import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleCard
@@ -10,12 +11,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
@@ -35,15 +34,14 @@ class SavedViewModelTest {
     private val articles = db.articleDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val actions = ArticleActions(articles, BodyLoader(OkHttpClient(), articles), scope) { 1L }
+    private val models = TestViewModels()
 
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
     fun close() {
-        scope.cancel()
-        db.close()
-        Dispatchers.resetMain()
+        models.close(db, scope)
     }
 
     private suspend fun add(
@@ -78,7 +76,7 @@ class SavedViewModelTest {
             val done = add(4, 3, readAt = 9)
             add(5, 3, savedAt = null)
 
-            val state = SavedViewModel(articles, actions).await { true }
+            val state = models.track(SavedViewModel(articles, actions)).await { true }
 
             assertEquals(listOf(five), state.quick.ids())
             assertEquals(listOf(unknown, six), state.long.ids())
@@ -89,7 +87,7 @@ class SavedViewModelTest {
     fun removingKeepsReadTime() =
         runBlocking {
             val id = add(1, 3, readAt = 9)
-            val model = SavedViewModel(articles, actions)
+            val model = models.track(SavedViewModel(articles, actions))
             model.await { it.done.isNotEmpty() }
 
             model.remove(id)
