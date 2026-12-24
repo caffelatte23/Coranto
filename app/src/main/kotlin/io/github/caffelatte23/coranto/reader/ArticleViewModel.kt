@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -57,7 +58,8 @@ class ArticleViewModel(
                 if (article == null || card == null) return@flatMapLatest flowOf(ArticleState.Missing)
                 val parts = bodyParts(article.body.orEmpty())
                 val same = article.topic?.let { articles.cards(it, RELATED + 1) } ?: flowOf(emptyList())
-                same.map { cards ->
+                // ほかの記事が既読になったら、次の記事を選び直す
+                combine(same, articles.readIds().distinctUntilChanged()) { cards, _ ->
                     val related = cards.filter { it.id != id }.take(RELATED)
                     ArticleState.Ready(card, parts, article.body.isNullOrBlank(), related, upcoming())
                 }

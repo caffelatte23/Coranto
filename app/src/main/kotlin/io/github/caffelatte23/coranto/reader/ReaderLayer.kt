@@ -166,6 +166,7 @@ private fun ArticleRoute(
                     },
                     onOpen = { motion.stack.replaceTop(page.copy(id = it)) },
                 ),
+                front = front,
             )
         }
     }

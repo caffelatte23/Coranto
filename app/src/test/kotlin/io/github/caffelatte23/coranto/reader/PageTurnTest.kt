@@ -50,7 +50,7 @@ class PageTurnTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val container = (RuntimeEnvironment.getApplication() as CorantoApplication).container
-    private var first = 0L
+    private val ids = mutableListOf<Long>()
 
     private fun waitFor(condition: () -> Boolean) =
         compose.waitUntil(30_000) {
@@ -60,30 +60,41 @@ class PageTurnTest {
 
     private fun titled(title: String) = compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
 
-    private fun readAt() =
+    private fun readAt(at: Int = 0) =
         runBlocking {
             container.db
                 .articleDao()
-                .byId(first)
+                .byId(ids[at])
                 .first()
                 ?.readAt
         }
 
-    private fun open(vararg titles: String) {
+    /** 画面からは分からない DB の書き込みと読み直しを待つ */
+    private fun settle() =
+        repeat(20) {
+            Thread.sleep(25)
+            compose.waitForIdle()
+        }
+
+    private fun open(
+        vararg titles: String,
+        body: String? = null,
+    ) {
         runBlocking {
             val now = System.currentTimeMillis() - HOUR
             titles.forEachIndexed { i, title ->
-                val id =
+                ids +=
                     container.db.articleDao().insert(
                         Article(
                             urlKey = "$i",
                             url = "https://example.com/$i",
                             title = title,
+                            // 本文は2件目から付ける
+                            body = body.takeIf { i > 0 },
                             publishedAt = now - i,
                             fetchedAt = now - i,
                         ),
                     )
-                if (i == 0) first = id
             }
         }
         compose.setContent {
@@ -107,8 +118,10 @@ class PageTurnTest {
         compose.onRoot().performTouchInput {
             down(Offset(width - fromRight.dp.toPx(), height / 2f))
             repeat(10) { moveBy(Offset(-width * share / 10, -up.dp.toPx() / 10), SLOW) }
-            if (cancel) cancel() else up()
         }
+        // 指を置いたままの間に、下の紙が読み込まれる
+        settle()
+        compose.onRoot().performTouchInput { if (cancel) cancel() else up() }
         compose.waitForIdle()
     }
 
@@ -138,6 +151,32 @@ class PageTurnTest {
         turn(0.29f)
 
         assertStayed()
+    }
+
+    @Test
+    fun articleUnderneathIsReadOnlyOnceItIsOnTop() {
+        open("記事一", "記事二", body = "<p>短い本文。</p>")
+
+        turn(0.2f)
+        settle()
+        assertNull(readAt(1))
+
+        turn(0.6f)
+        waitFor { titled("記事二") && readAt(1) != null }
+    }
+
+    @Test
+    fun turningPastTheLastDoesNotGoBackToReadArticles() {
+        open("記事一", "記事二")
+        turn(0.6f)
+        waitFor { titled("記事二") && !titled("記事一") }
+        settle()
+
+        turn(0.6f)
+
+        waitFor { titled("ここまでで全部です") || titled("記事一") }
+        assertEquals(true, titled("記事二"))
+        assertEquals(false, titled("記事一"))
     }
 
     @Test
