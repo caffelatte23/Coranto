@@ -76,6 +76,7 @@ CREATE TABLE setting (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
 
 - **面の色**: 列を持たず、記事のidから決める（3章）。idは変わらないので、色も変わらない。
 - **published_at**: フィードに日時がないときと、未来の日時のときは、届いた日時を入れる。
+- **topic**: `article.topic`・`source.topic`・設定の `topics` は、`Topic.name`（`Android`、`Ios` など）の文字列で保存する。
 
 **主な問い合わせ**
 
