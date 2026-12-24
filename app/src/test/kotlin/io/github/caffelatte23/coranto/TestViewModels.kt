@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.withTimeout
 
 /** viewModelScope が動いたまま Main を戻すと落ちるので、止めきってから閉じる */
 class TestViewModels {
@@ -23,7 +24,11 @@ class TestViewModels {
         db: RoomDatabase,
         vararg scopes: CoroutineScope,
     ) {
-        runBlocking { (jobs + scopes.map { it.coroutineContext.job }).forEach { it.cancelAndJoin() } }
+        runBlocking {
+            withTimeout(
+                10000,
+            ) { (jobs + scopes.map { it.coroutineContext.job }).forEach { it.cancelAndJoin() } }
+        }
         db.close()
         Dispatchers.resetMain()
     }

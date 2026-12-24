@@ -4,12 +4,14 @@ import android.content.Context
 import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
+import io.github.caffelatte23.coranto.data.KeyBox
 import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedFinder
 import io.github.caffelatte23.coranto.data.feed.FeedParser
+import io.github.caffelatte23.coranto.data.keystoreKey
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,7 @@ class Container(
 ) {
     val db by lazy { CorantoDb.open(context) }
     val settingStore by lazy { SettingStore(db.settingDao()) }
+    val keyBox by lazy { KeyBox(context.noBackupFilesDir.resolve("api_key"), ::keystoreKey) }
     val imageLoader by lazy {
         val cache = DiskCache.Builder().directory(context.cacheDir.resolve("images")).maxSizeBytes(CACHE)
         ImageLoader.Builder(context).diskCache { cache.build() }.build()

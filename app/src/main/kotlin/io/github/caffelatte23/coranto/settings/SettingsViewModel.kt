@@ -64,6 +64,10 @@ class SettingsViewModel(
 
     fun setWifiOnly(on: Boolean) = change { it.copy(wifiOnly = on) }
 
+    fun setAiOn(on: Boolean) = change { it.copy(aiOn = on) }
+
+    fun setInterest(value: String) = change { it.copy(interest = value) }
+
     private val mutableNotice = MutableStateFlow<OpmlNotice?>(null)
     val notice: StateFlow<OpmlNotice?> = mutableNotice.asStateFlow()
 
@@ -92,9 +96,9 @@ class SettingsViewModel(
             changed?.let(reschedule)
         }
     }
-
-    private fun <T> List<T>.after(value: T) = this[(indexOf(value) + 1) % size]
 }
+
+private fun <T> List<T>.after(value: T) = this[(indexOf(value) + 1) % size]
 
 class SettingsActions(
     val onBack: () -> Unit,
