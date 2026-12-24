@@ -68,6 +68,15 @@ class FeedFinderTest {
             assertEquals(listOf("題名", server.url("/").host), finder.find(home).map { it.title })
         }
 
+    @Test fun limitsAlternateRequestsToFirstTenDistinctFeeds() =
+        runBlocking {
+            val links = listOf(1) + (1..11)
+            page(links.joinToString("") { """<link rel="alternate" type="application/rss+xml" href="/$it">""" })
+            repeat(11) { page(rss) }
+            assertEquals((1..10).map { home + it }, finder.find(home).map { it.url })
+            assertEquals(11, server.requestCount)
+        }
+
     @Test fun triesCommonPaths() =
         runBlocking {
             page("<html></html>")
@@ -80,11 +89,12 @@ class FeedFinderTest {
 
     @Test fun addsHttpsWhenMissing() =
         runBlocking {
+            val urls = mutableListOf<String>()
             val http =
                 OkHttpClient
                     .Builder()
                     .addInterceptor {
-                        assertEquals("https://example.com/", it.request().url.toString())
+                        urls.add(it.request().url.toString())
                         it.proceed(
                             it
                                 .request()
@@ -93,9 +103,15 @@ class FeedFinderTest {
                                 .build(),
                         )
                     }.build()
-            page(rss)
-            val result = FeedFinder(FeedClient(http), FeedParser()).find("example.com")
-            assertEquals("新聞", result.single().title)
+            val search = FeedFinder(FeedClient(http), FeedParser())
+            for (input in listOf("example.com", "example.com:8080", "localhost:8080/feed")) {
+                page(rss)
+                assertEquals("新聞", search.find(input).single().title)
+            }
+            assertEquals(
+                listOf("https://example.com/", "https://example.com:8080/", "https://localhost:8080/feed"),
+                urls,
+            )
         }
 
     @Test fun notFoundIsEmpty() =
@@ -108,6 +124,7 @@ class FeedFinderTest {
     @Test fun rejectsOtherSchemes() =
         runBlocking {
             assertTrue(finder.find("javascript:alert(1)").isEmpty())
+            assertTrue(finder.find("mailto:user@example.com").isEmpty())
             assertTrue(finder.find("ftp://example.com").isEmpty())
             assertEquals(0, server.requestCount)
         }
