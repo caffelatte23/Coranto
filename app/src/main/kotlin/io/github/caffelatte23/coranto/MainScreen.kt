@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -56,9 +58,12 @@ import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.SnackHost
 import io.github.caffelatte23.coranto.ui.SnackState
 import io.github.caffelatte23.coranto.ui.Swipes
+import kotlinx.coroutines.delay
 
 // 選択中の印の幅。項目の 30%〜70%
 private const val BAR = 0.4f
+
+private const val WAIT = 700L
 
 @Composable
 fun MainScreen(
@@ -82,6 +87,8 @@ fun MainScreen(
         onStopOrDispose { home.onStop(System.currentTimeMillis()) }
     }
 
+    FirstFetch(container, reading, home::rebuild)
+
     Box(modifier.fillMaxSize()) {
         // 記事の下に隠れた紙面は、読み上げない
         val hidden = if (reading) Modifier.clearAndSetSemantics {} else Modifier
@@ -91,6 +98,7 @@ fun MainScreen(
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
+                            if (state.blocks.isNotEmpty()) FirstHint(container, swipes)
                             Home(state, home::select, now, onSettings = onSettings, swipes = swipes, onShowAll = {
                                 tab = MainTab.Saved
                             }, onOpen = { id ->
@@ -212,3 +220,37 @@ private fun Modifier.flyTarget(fly: FlyState) =
                 .roundToPx(),
         )
     }
+
+/** はじめにの直後は、最初に届いた分だけで組まれるので、取得がすべて終わったら1回だけ組み直す */
+@Composable
+private fun FirstFetch(
+    container: Container,
+    reading: Boolean,
+    onRebuild: () -> Unit,
+) {
+    val fetched by container.firstFetched.collectAsStateWithLifecycle()
+    val rebuild by rememberUpdatedState(onRebuild)
+    LaunchedEffect(fetched, reading) {
+        if (fetched && !reading) {
+            rebuild()
+            container.firstFetched.value = false
+        }
+    }
+}
+
+/** 紙面が出たら、左右に動かせることを1回だけ知らせて、一番上の面を揺らす */
+@Composable
+private fun FirstHint(
+    container: Container,
+    swipes: Swipes,
+) {
+    val show by container.showHint.collectAsStateWithLifecycle()
+    if (!show) return
+    val text = stringResource(R.string.swipe_hint)
+    LaunchedEffect(swipes) {
+        delay(WAIT)
+        swipes.snack.show(text)
+        swipes.wiggle()
+        container.showHint.value = false
+    }
+}

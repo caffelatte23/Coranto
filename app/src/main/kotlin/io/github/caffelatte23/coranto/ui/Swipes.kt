@@ -1,5 +1,7 @@
 package io.github.caffelatte23.coranto.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -10,12 +12,23 @@ import io.github.caffelatte23.coranto.data.db.ArticleCard
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
+private const val RIGHT = 34f
+private const val LEFT = -22f
+private const val STEP = 275
+
 /** 面を動かしたときに使うもの */
 class Swipes(
     val actions: ArticleActions,
     val snack: SnackState,
     val fly: FlyState,
 ) {
+    /** 一番上の面の横のずれ（dp） */
+    val nudge = Animatable(0f)
+
+    suspend fun wiggle() {
+        for (to in floatArrayOf(RIGHT, 0f, LEFT, 0f)) nudge.animateTo(to, tween(STEP))
+    }
+
     /** 面が一覧から消えても、知らせは出す */
     fun action(
         label: String,

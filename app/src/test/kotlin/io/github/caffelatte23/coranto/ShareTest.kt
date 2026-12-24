@@ -31,6 +31,9 @@ class ShareTest {
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, "題名 https://example.com/a")
 
+        val app = context as CorantoApplication
+        runBlocking { app.container.settingStore.update { it.copy(onboarded = true) } }
+
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             compose.waitUntil(30_000) { has("https://example.com/a") }
             // 戻ると紙面に戻り、作り直しても開き直さない

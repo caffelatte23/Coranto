@@ -7,6 +7,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -36,6 +38,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.sync.scheduleSync
+import io.github.caffelatte23.coranto.onboarding.OnboardingRoute
 import io.github.caffelatte23.coranto.settings.RevealState
 import io.github.caffelatte23.coranto.settings.SettingsActions
 import io.github.caffelatte23.coranto.settings.SettingsScreen
@@ -71,18 +74,24 @@ fun CorantoApp(
     SystemBars(dark = theme == ThemeName.Dark)
     CorantoTheme(theme, loaded.textSize) {
         val reveal = rememberRevealState()
-        ThemeReveal(reveal) { Screens(container, reveal, shared, onShareOpen) }
+        ThemeReveal(reveal) { Screens(container, loaded.onboarded, reveal, shared, onShareOpen) }
     }
 }
 
 @Composable
 private fun Screens(
     container: Container,
+    onboarded: Boolean,
     reveal: RevealState,
     shared: String?,
     onShareOpen: () -> Unit,
 ) {
-    val backStack = rememberNavBackStack(Route.Main)
+    val backStack = rememberNavBackStack(if (onboarded) Route.Main else Route.Onboarding)
+    // はじめにを終えたら紙面に入れ替える
+    LaunchedEffect(onboarded) {
+        val at = backStack.indexOf(Route.Onboarding)
+        if (onboarded && at >= 0) backStack[at] = Route.Main
+    }
     val opened by rememberUpdatedState(onShareOpen)
     LaunchedEffect(shared) {
         if (shared == null) return@LaunchedEffect
@@ -98,7 +107,8 @@ private fun Screens(
     NavDisplay(
         backStack = backStack,
         onBack = back,
-        transitionSpec = { slide(PUSH, forward = true) },
+        // 一番下の画面が入れ替わるのは、はじめにを終えたときだけ
+        transitionSpec = { if (backStack.size == 1) fade() else slide(PUSH, forward = true) },
         popTransitionSpec = { slide(POP, forward = false) },
         predictivePopTransitionSpec = { slide(POP, forward = false) },
         // 画面を閉じたら、その画面の ViewModel も捨てる
@@ -106,6 +116,7 @@ private fun Screens(
             listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider =
             entryProvider {
+                entry<Route.Onboarding> { OnboardingRoute(container) }
                 entry<Route.Main> {
                     MainScreen(
                         container,
@@ -163,6 +174,9 @@ private fun SystemBars(dark: Boolean) {
 private const val PUSH = 230
 private const val POP = 190
 private const val UNDER = 0.24f
+private const val FADE = 260
+
+private fun fade() = fadeIn(tween(FADE)) togetherWith fadeOut(tween(FADE))
 
 /** 上の画面は横から重ね、下の画面は少しだけ動かす */
 private fun slide(

@@ -31,6 +31,8 @@ class SettingsFlowTest {
 
     @Test
     fun choosingAThemeFromHomeChangesTheSetting() {
+        val app = RuntimeEnvironment.getApplication() as CorantoApplication
+        runBlocking { app.container.settingStore.update { it.copy(onboarded = true) } }
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(30_000) {
                 compose.onAllNodesWithContentDescription("設定").fetchSemanticsNodes().isNotEmpty()
@@ -41,7 +43,6 @@ class SettingsFlowTest {
             waitFor("くっきり")
             compose.onNodeWithText("くっきり").performClick()
 
-            val app = RuntimeEnvironment.getApplication() as CorantoApplication
             compose.waitUntil(30_000) {
                 runBlocking {
                     app.container.settingStore.settings
