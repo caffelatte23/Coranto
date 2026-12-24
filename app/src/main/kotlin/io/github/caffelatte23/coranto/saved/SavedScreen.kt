@@ -54,8 +54,8 @@ private const val GROUP = 3
 fun SavedScreen(
     state: SavedState,
     onOpen: (Long, List<Long>) -> Unit,
+    swipes: Swipes?,
     modifier: Modifier = Modifier,
-    swipes: Swipes? = null,
 ) {
     var done by rememberSaveable { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()

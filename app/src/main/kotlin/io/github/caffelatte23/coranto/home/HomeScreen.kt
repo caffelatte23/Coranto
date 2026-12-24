@@ -64,10 +64,10 @@ fun Home(
     onSelect: (HomeTab) -> Unit,
     now: Long,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
     modifier: Modifier = Modifier,
     onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
-    swipes: Swipes? = null,
 ) {
     var saved by rememberSaveable { mutableStateOf(HomeTab.Top.key) }
     LaunchedEffect(saved, onSelect) { onSelect(tabOf(saved)) }
@@ -100,11 +100,11 @@ fun HomeScreen(
     state: HomeState,
     onSelect: (HomeTab) -> Unit,
     onOpen: (Long) -> Unit,
+    swipes: Swipes?,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
     onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
-    swipes: Swipes? = null,
 ) {
     // 読み込み前に並べると、戻したスクロール位置が先頭に切り詰められる
     if (state.tabs.isEmpty()) return
@@ -130,7 +130,7 @@ fun HomeScreen(
                             Hairline()
                         }
                     } else {
-                        BlockView(block, index == 0, state, onOpen, now, swipes)
+                        BlockView(block, state, onOpen, now, swipes)
                     }
                 }
             }
@@ -141,11 +141,10 @@ fun HomeScreen(
 @Composable
 private fun BlockView(
     block: Block,
-    first: Boolean,
     state: HomeState,
     onOpen: (Long) -> Unit,
     now: Long,
-    swipes: Swipes? = null,
+    swipes: Swipes?,
 ) {
     val colors = CorantoTheme.colors
 
@@ -191,7 +190,7 @@ private fun BlockView(
 
     when (block) {
         is Block.Hero -> {
-            Single(block.item, FaceShape.Hero, if (first) 0.dp else 14.dp)
+            Single(block.item, FaceShape.Hero, if (block == state.blocks.first()) 0.dp else 14.dp)
         }
 
         is Block.TallLeft -> {

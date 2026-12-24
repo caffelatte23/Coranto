@@ -91,7 +91,7 @@ fun MainScreen(
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
-                            Home(state, home::select, now, onSettings = onSettings, onShowAll = {
+                            Home(state, home::select, now, onSettings = onSettings, swipes = swipes, onShowAll = {
                                 tab = MainTab.Saved
                             }, onOpen = { id ->
                                 val shelf = state.shelf.map { it.id }
