@@ -26,6 +26,9 @@ interface SourceDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(source: Source): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(sources: List<Source>): List<Long>
+
     @Update
     suspend fun update(source: Source)
 
