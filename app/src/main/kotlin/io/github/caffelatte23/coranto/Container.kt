@@ -8,6 +8,8 @@ import io.github.caffelatte23.coranto.data.KeyBox
 import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.digest.ClaudeClient
+import io.github.caffelatte23.coranto.data.digest.DigestMaker
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedFinder
 import io.github.caffelatte23.coranto.data.feed.FeedParser
@@ -17,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -43,7 +46,11 @@ class Container(
             .readTimeout(READ, TimeUnit.SECONDS)
             .build()
     }
-    val syncRunner by lazy { SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis) }
+    val syncRunner by lazy {
+        val claude = ClaudeClient(http, "https://api.anthropic.com/".toHttpUrl())
+        val maker = DigestMaker(db, settingStore, keyBox::load, claude::digest)
+        SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis, maker)
+    }
     val feedFinder by lazy { FeedFinder(FeedClient(http), FeedParser()) }
     val bodyLoader by lazy { BodyLoader(http, db.articleDao()) }
     val actions by lazy { ArticleActions(db.articleDao(), bodyLoader, scope, System::currentTimeMillis) }

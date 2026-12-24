@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.db.SourceDao
+import io.github.caffelatte23.coranto.data.digest.stopReasonOf
 import io.github.caffelatte23.coranto.data.feed.writeOpml
 import io.github.caffelatte23.coranto.sources.OpmlNotice
 import io.github.caffelatte23.coranto.theme.ThemeName
@@ -14,9 +15,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.OutputStream
+import java.time.LocalDate
 
 private const val KEEP = 5_000L
 
@@ -50,6 +53,7 @@ class SettingsViewModel(
     private val reschedule: (Settings) -> Unit,
 ) : ViewModel() {
     val settings = store.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP), null)
+    val stopReason = store.aiAttempts.map { stopReasonOf(it, LocalDate.now()) }
 
     fun choose(
         theme: ThemeName,

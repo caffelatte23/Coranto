@@ -221,6 +221,7 @@ internal fun SettingsRoute(
     val note = stringResource(R.string.settings_size_note)
     val notice by model.notice.collectAsStateWithLifecycle()
     val hasKey by keys.hasKey.collectAsStateWithLifecycle()
+    val reason by model.stopReason.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
     val onExport = rememberExport(model::exportOpml)
     OpmlSnack(notice, model::noticeShown, snack)
@@ -241,8 +242,9 @@ internal fun SettingsRoute(
             ),
             screen,
         ) {
-            AiSettings(settings, hasKey, model::setAiOn, model::setInterest) { value, enable ->
+            AiSettings(settings, hasKey, model::setAiOn, model::setInterest, reason) { value, enable ->
                 keys.save(value)
+                container.settingStore.setAiTry("")
                 if (enable) model.setAiOn(true)
             }
         }

@@ -21,6 +21,8 @@ import io.github.caffelatte23.coranto.SettingsRoute
 import io.github.caffelatte23.coranto.data.KeyBox
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.time.LocalDate
 import javax.crypto.KeyGenerator
 
 @RunWith(RobolectricTestRunner::class)
@@ -90,6 +93,55 @@ class AiSettingsTest {
         press("キャンセル")
         press(toggle)
         compose.waitUntil(30000) { compose.onAllNodes(hasText(toggle) and isOff()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun setAttempt(value: String) =
+        runBlocking {
+            withTimeout(10000) { app.container.settingStore.setAiTry(value) }
+        }
+
+    @Test fun showsTodaysFailureAndClearsItWhenKeyChanges() {
+        val today = LocalDate.now()
+        val keyMessage = "APIキーを確かめてください"
+        val billingMessage = "Claudeの支払いか上限を確かめてください"
+        val badMessage = "まとめを作れませんでした。Claudeの利用上限も確かめてください"
+        runBlocking {
+            withTimeout(10000) {
+                keys.save(
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
+                )
+            }
+        }
+        setAttempt("$today:billing")
+        show()
+        waitFor(billingMessage)
+        setAttempt("$today:bad")
+        waitFor(badMessage)
+        setAttempt("$today:key")
+        waitFor(keyMessage)
+        press("APIキー")
+        press("キャンセル")
+        waitFor(keyMessage)
+        press("APIキー")
+        compose.onNode(hasSetTextAction()).performTextInput(
+            java.util.UUID
+                .randomUUID()
+                .toString(),
+        )
+        press("保存")
+        compose.waitUntil(30000) { compose.onAllNodesWithText(keyMessage).fetchSemanticsNodes().isEmpty() }
+        assertTrue(
+            runBlocking {
+                withTimeout(10000) {
+                    app.container.settingStore
+                        .aiTry()
+                        .isEmpty()
+                }
+            },
+        )
+        compose.onNodeWithText(toggle).assertIsOff()
     }
 
     @Test fun memoIsEditableOutsideSecureWindow() {
