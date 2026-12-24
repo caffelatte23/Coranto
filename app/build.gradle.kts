@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.caffelatte23.coranto"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "io.github.caffelatte23.coranto.CorantoTestRunner"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

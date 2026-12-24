@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.readability4j)
     implementation(libs.serialization.json)
+    implementation(libs.work.runtime)
     api(libs.room.runtime)
     ksp(libs.room.compiler)
 
@@ -37,4 +38,5 @@ dependencies {
     testImplementation(libs.junit4)
     testImplementation(libs.mockwebserver)
     testImplementation(libs.robolectric)
+    testImplementation(libs.work.testing)
 }
