@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.caffelatte23.coranto.data.db.Article
+import io.github.caffelatte23.coranto.data.db.Digest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertFalse
@@ -136,6 +137,34 @@ class NoticeRouteTest {
                 compose.onNodeWithContentDescription("戻る").performClick()
                 waitFor(home)
             }
+        }
+    }
+
+    @Test fun digestNoticeOpensThatDay() {
+        onboarded.finishOnboarding()
+        runBlocking {
+            withTimeout(10000) {
+                app.container.db
+                    .digestDao()
+                    .insert(Digest("2026-12-01", "見出し", "通知のまとめ本文", "[]", 1))
+            }
+        }
+        val target = noticeIntent(app, Notice.Digest("2026-12-01", "見出し", "本文"))
+        ActivityScenario.launch<MainActivity>(target).use { scenario ->
+            waitFor("通知のまとめ本文")
+            compose.onNodeWithContentDescription("戻る").performClick()
+            waitFor(home)
+            scenario.recreate()
+            waitFor(home)
+            assertFalse(has("通知のまとめ本文"))
+            send(scenario, target)
+            waitFor("通知のまとめ本文")
+            send(scenario, noticeIntent(app, Notice.Digest("2026-11-30", "見出し", "本文")))
+            waitFor(home)
+            send(scenario, target)
+            waitFor("通知のまとめ本文")
+            send(scenario, Intent(target).putExtra("day", "きのう"))
+            waitFor(home)
         }
     }
 

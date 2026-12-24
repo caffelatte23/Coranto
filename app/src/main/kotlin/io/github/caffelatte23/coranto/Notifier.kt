@@ -15,9 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.db.ArticleCard
+import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.home.HomeState
-import io.github.caffelatte23.coranto.home.order
+import io.github.caffelatte23.coranto.home.page
+import io.github.caffelatte23.coranto.reader.DIGEST
+import io.github.caffelatte23.coranto.reader.Page
 import io.github.caffelatte23.coranto.reader.ReaderMotion
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -60,6 +63,7 @@ fun noticeOf(
 internal const val CHANNEL = "updates"
 internal const val NOTICE = "io.github.caffelatte23.coranto.NOTICE"
 internal const val ARTICLE = "article"
+internal const val DAY = "day"
 private val sequence = AtomicInteger(System.currentTimeMillis().toInt())
 
 internal fun noticeIntent(
@@ -73,7 +77,7 @@ internal fun noticeIntent(
             }
 
             is Notice.Digest -> {
-                putExtra("day", notice.day)
+                putExtra(DAY, notice.day)
             }
 
             is Notice.Many -> {}
@@ -139,6 +143,20 @@ class Notifier(
 
 private const val PATIENCE = 3_000L
 
+/** 通知の指す記事かまとめ。どちらも DB になければ null */
+private suspend fun Incoming.Tap.page(
+    db: CorantoDb,
+    paper: StateFlow<HomeState>,
+): Page? {
+    val digest = day?.takeIf { db.digestDao().byDay(it).first() != null }
+    val article = articleId > 0 && db.articleDao().cardsById(listOf(articleId)).isNotEmpty()
+    if (digest == null && !article) return null
+    val id = if (digest != null) DIGEST else articleId
+    // タブが届けば記事が0件でも読み込み済み。紙面の遅延で通知先を開けなくしない。
+    val order = withTimeoutOrNull(PATIENCE) { paper.first { it.tabs.isNotEmpty() }.page(id).order }.orEmpty()
+    return if (digest != null) Page.Digest(digest, order) else Page.Article(id, order)
+}
+
 @Composable
 internal fun ReaderMotion.OpenNotice(
     tap: Incoming.Tap?,
@@ -151,25 +169,12 @@ internal fun ReaderMotion.OpenNotice(
     val home by rememberUpdatedState(onHome)
     LaunchedEffect(tap) {
         if (tap == null) return@LaunchedEffect
-        val id = tap.articleId
-        val exists =
-            id > 0 &&
-                container.db
-                    .articleDao()
-                    .cardsById(listOf(id))
-                    .isNotEmpty()
-        // タブが届けば記事が0件でも読み込み済み。紙面の遅延で通知先を開けなくしない。
-        val order =
-            if (exists) {
-                withTimeoutOrNull(PATIENCE) { paper.first { it.tabs.isNotEmpty() }.order(id) }.orEmpty()
-            } else {
-                emptyList()
-            }
+        val page = tap.page(container.db, paper)
         home()
         while (stack.pages.size > 1) stack.close()
-        if (exists) {
+        if (page != null) {
             if (stack.pages.isNotEmpty()) stack.close()
-            open(id, order)
+            open(page)
         } else if (stack.pages.isNotEmpty()) {
             close()
         }
