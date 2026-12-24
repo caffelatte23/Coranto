@@ -2,10 +2,13 @@ package io.github.caffelatte23.coranto
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -14,6 +17,7 @@ import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +25,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val HOUR = 3_600_000L
 
 /** 画面の部品だけでは、つなぎ忘れに気づけないので、MainScreen ごと動かす */
 @RunWith(RobolectricTestRunner::class)
@@ -43,8 +49,9 @@ class MainScreenSwipeTest {
                     urlKey = "1",
                     url = "https://example.com/1",
                     title = "記事",
-                    publishedAt = 1,
-                    fetchedAt = 1,
+                    // 引いて更新の片付けで消えない、最近の日時
+                    publishedAt = System.currentTimeMillis() - HOUR,
+                    fetchedAt = System.currentTimeMillis() - HOUR,
                     savedAt = savedAt,
                 ),
             )
@@ -75,6 +82,9 @@ class MainScreenSwipeTest {
     // 記事を開くと、戻るボタンが出る
     private fun opened() = compose.onAllNodesWithContentDescription("戻る").fetchSemanticsNodes().isNotEmpty()
 
+    // 空の紙面の文にも「記事」が入るので、題名は丸ごとで探す
+    private fun titled(title: String) = compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
+
     private fun shown(text: String) =
         compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -82,7 +92,7 @@ class MainScreenSwipeTest {
     fun swipingRightOnHomeSaves() {
         val id = insert()
         show()
-        waitFor { shown("記事") }
+        waitFor { titled("記事") }
 
         swipe(150f)
 
@@ -94,7 +104,7 @@ class MainScreenSwipeTest {
     fun swipingLeftOnHomeMarksRead() {
         val id = insert()
         show()
-        waitFor { shown("記事") }
+        waitFor { titled("記事") }
 
         swipe(-150f)
 
@@ -107,14 +117,14 @@ class MainScreenSwipeTest {
         val id = insert(savedAt = 1)
         show()
         compose.onNodeWithText("あとで読む").performClick()
-        waitFor { shown("記事") }
+        waitFor { titled("記事") }
 
         swipe(150f)
 
         waitFor { stored(id).readAt != null }
         assertEquals(false, opened())
         compose.onNodeWithText("読んだ").performClick()
-        waitFor { shown("記事") }
+        waitFor { titled("記事") }
         swipe(-150f)
         waitFor { stored(id).savedAt == null }
     }
@@ -124,7 +134,7 @@ class MainScreenSwipeTest {
     fun pullingDownAtTheTopRefreshes() {
         insert()
         show()
-        waitFor { shown("記事") }
+        waitFor { titled("記事") }
 
         compose.onNodeWithText("記事").performTouchInput {
             down(center)
@@ -140,7 +150,7 @@ class MainScreenSwipeTest {
     fun shortPullDoesNotRefresh() {
         insert()
         show()
-        waitFor { shown("記事") }
+        waitFor { titled("記事") }
 
         compose.onNodeWithText("記事").performTouchInput {
             down(center)
@@ -151,5 +161,80 @@ class MainScreenSwipeTest {
 
         assertEquals(false, shown("新しい記事はまだありません"))
         assertEquals(false, opened())
+    }
+
+    private fun arrive(
+        key: Int,
+        title: String,
+    ) = runBlocking {
+        val later = System.currentTimeMillis() + key * 1000L
+        articles.insert(
+            Article(
+                urlKey = "n$key",
+                url = "https://example.com/n$key",
+                title = title,
+                publishedAt = later,
+                fetchedAt = later,
+            ),
+        )
+    }
+
+    // 紙面を組んだあとに2件届いてから、引く
+    private fun pullWithTwoArrivals() {
+        insert()
+        show()
+        waitFor { titled("記事") }
+        arrive(1, "届いた一")
+        arrive(2, "届いた二")
+
+        compose.onNodeWithText("記事").performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(0f, 20.dp.toPx())) }
+            up()
+        }
+
+        waitFor { shown("いま届いた記事") && shown("2件届きました") }
+    }
+
+    @Test
+    fun pullingOnTopShowsTheArrivedArticles() {
+        pullWithTwoArrivals()
+
+        assertEquals(true, shown("届いた一"))
+        assertEquals(true, shown("届いた二"))
+    }
+
+    @Test
+    fun nextFromAnArrivedArticleFollowsThePage() {
+        pullWithTwoArrivals()
+        compose.onNodeWithText("届いた二").performClick()
+        waitFor { opened() }
+
+        compose.onNodeWithText("次の記事へ").performClick()
+
+        waitFor { shown("届いた一") }
+    }
+
+    @Test
+    fun swipedFaceIsNotClippedAtTheMargin() {
+        insert()
+        show()
+        waitFor { titled("記事") }
+        val face = compose.onNodeWithText("記事")
+        val middle =
+            face
+                .fetchSemanticsNode()
+                .boundsInRoot.center.y
+                .toInt()
+
+        face.performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(8.dp.toPx(), 0f)) }
+        }
+
+        compose.waitForIdle()
+        val image = compose.onRoot().captureToImage().toPixelMap()
+        // 右へ動かしている間は、面が右の余白に出る
+        assertNotEquals(image[image.width - 1, 0], image[image.width - 8, middle])
     }
 }

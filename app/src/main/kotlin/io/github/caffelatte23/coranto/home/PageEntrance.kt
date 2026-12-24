@@ -54,7 +54,15 @@ fun rememberEntrance(ready: Boolean): (Int) -> Modifier {
         val shown = { out.transform(((time.value - min(index, PIECES) * NEXT) / PIECE).coerceIn(0f, 1f)) }
         Modifier
             .graphicsLayer { translationY = (22.dp * (1 - shown())).toPx() }
-            .drawWithContent { clipRect(bottom = size.height * shown()) { this@drawWithContent.drawContent() } }
+            .drawWithContent {
+                // 組み終わったら切り抜かない。左右に動かした面が余白に出られる
+                val part = shown()
+                if (part < 1f) {
+                    clipRect(bottom = size.height * part) { this@drawWithContent.drawContent() }
+                } else {
+                    drawContent()
+                }
+            }
     }
 }
 
@@ -93,10 +101,11 @@ fun Modifier.fedIn(key: String): Modifier {
             fed.animateTo(1f, tween(FEED, easing = press))
         }
     }
-    return drawWithContent { clipRect { this@drawWithContent.drawContent() } }
-        .layout { measurable, constraints ->
-            val content = measurable.measure(constraints)
-            val height = if (key == seen) (content.height * fed.value).roundToInt() else 0
-            layout(content.width, height) { content.place(0, height - content.height) }
-        }
+    return drawWithContent {
+        if (key == seen && fed.value >= 1f) drawContent() else clipRect { this@drawWithContent.drawContent() }
+    }.layout { measurable, constraints ->
+        val content = measurable.measure(constraints)
+        val height = if (key == seen) (content.height * fed.value).roundToInt() else 0
+        layout(content.width, height) { content.place(0, height - content.height) }
+    }
 }

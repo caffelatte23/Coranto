@@ -193,7 +193,14 @@ class HomeViewModel(
             }
         }
         val extra = articles.cardsById(arrived[tab].orEmpty() - blocks.flatMap { it.items }.map { it.id }.toSet())
-        return HomeState(tab, tabs, blocks, cards + extra.associateBy { it.id }, arrived = build(tab, extra))
+        return HomeState(
+            tab,
+            tabs,
+            blocks,
+            cards + extra.associateBy { it.id },
+            arrived =
+                build(tab, extra) - Block.Shelf,
+        )
     }
 }
 

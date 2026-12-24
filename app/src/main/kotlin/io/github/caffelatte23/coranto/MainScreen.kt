@@ -115,7 +115,8 @@ fun MainScreen(
                                 onShowAll = showSaved,
                                 onOpen = { id ->
                                     val shelf = state.shelf.map { it.id }
-                                    val page = state.blocks.flatMap { it.items }.map { it.id }
+                                    // 紙面の上から下の順
+                                    val page = (state.arrived + state.blocks).flatMap { it.items }.map { it.id }
                                     val order = if (id in shelf) shelf else page
                                     stack.open(Page.Article(id, order))
                                 },
