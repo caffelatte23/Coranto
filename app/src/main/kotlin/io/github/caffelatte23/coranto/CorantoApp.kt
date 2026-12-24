@@ -63,8 +63,8 @@ import io.github.caffelatte23.coranto.ui.SnackState
 
 @Composable
 fun CorantoApp(
-    shared: String? = null,
-    onShareOpen: () -> Unit = {},
+    request: Incoming? = null,
+    onConsume: () -> Unit = {},
 ) {
     val container = (LocalContext.current.applicationContext as CorantoApplication).container
     setSingletonImageLoaderFactory { container.imageLoader }
@@ -76,7 +76,7 @@ fun CorantoApp(
     SystemBars(dark = theme == ThemeName.Dark)
     CorantoTheme(theme, loaded.textSize) {
         val reveal = rememberRevealState()
-        ThemeReveal(reveal) { Screens(container, loaded.onboarded, reveal, shared, onShareOpen) }
+        ThemeReveal(reveal) { Screens(container, loaded.onboarded, reveal, request, onConsume) }
     }
 }
 
@@ -85,8 +85,8 @@ private fun Screens(
     container: Container,
     onboarded: Boolean,
     reveal: RevealState,
-    shared: String?,
-    onShareOpen: () -> Unit,
+    request: Incoming?,
+    onConsume: () -> Unit,
 ) {
     val backStack = rememberNavBackStack(if (onboarded) Route.Main else Route.Onboarding)
     // はじめにを終えたら紙面に入れ替える
@@ -94,12 +94,22 @@ private fun Screens(
         val at = backStack.indexOf(Route.Onboarding)
         if (onboarded && at >= 0) backStack[at] = Route.Main
     }
-    val opened by rememberUpdatedState(onShareOpen)
-    LaunchedEffect(shared) {
-        if (shared == null) return@LaunchedEffect
-        backStack.removeAll { it is Route.AddSource }
-        backStack.add(Route.AddSource(shared))
-        opened()
+    val opened by rememberUpdatedState(onConsume)
+    LaunchedEffect(request) {
+        when (request) {
+            is Incoming.Share -> {
+                backStack.removeAll { it is Route.AddSource }
+                backStack.add(Route.AddSource(request.url))
+                opened()
+            }
+
+            is Incoming.Tap -> {
+                while (backStack.size > 1) backStack.removeLastOrNull()
+                if (!onboarded) opened()
+            }
+
+            null -> {}
+        }
     }
     // 続けて押しても、最後の画面は残す
     val back: () -> Unit = {
@@ -124,6 +134,8 @@ private fun Screens(
                         container,
                         onAddSource = { backStack.add(Route.AddSource()) },
                         onSettings = { backStack.add(Route.Settings) },
+                        tap = request as? Incoming.Tap,
+                        onConsume = onConsume,
                     )
                 }
                 entry<Route.Settings> {
@@ -223,6 +235,11 @@ internal fun SettingsRoute(
     val hasKey by keys.hasKey.collectAsStateWithLifecycle()
     val reason by model.stopReason.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
+    val permission = rememberNotificationPermission()
+    val toggleAi: (Boolean) -> Unit = { on ->
+        model.change { it.copy(aiOn = on) }
+        if (on) permission.request()
+    }
     val onExport = rememberExport(model::exportOpml)
     OpmlSnack(notice, model::noticeShown, snack)
     val screen = Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding()
@@ -240,12 +257,14 @@ internal fun SettingsRoute(
                 model::setWifiOnly,
                 onExport,
             ),
-            screen,
+            onNotify = model::cycleNotification,
+            notificationsBlocked = permission.blocked,
+            modifier = screen,
         ) {
-            AiSettings(settings, hasKey, model::setAiOn, model::setInterest, reason) { value, enable ->
+            AiSettings(settings, hasKey, toggleAi, model::setInterest, reason) { value, enable ->
                 keys.save(value)
                 container.settingStore.setAiTry("")
-                if (enable) model.setAiOn(true)
+                if (enable) toggleAi(true)
             }
         }
         SnackHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))

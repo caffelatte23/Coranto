@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.data.db.Source
+import io.github.caffelatte23.coranto.rememberNotificationPermission
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Knob
 import io.github.caffelatte23.coranto.ui.Sheet
@@ -38,6 +39,7 @@ fun SourceSheet(
 ) {
     var confirming by rememberSaveable(source.id) { mutableStateOf(false) }
     val colors = CorantoTheme.colors
+    val permission = rememberNotificationPermission()
     Sheet(onClose, modifier) {
         BasicText(
             source.title,
@@ -48,7 +50,10 @@ fun SourceSheet(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .toggleable(source.notify, role = Role.Switch) { actions.onNotify(source.id, it) },
+                .toggleable(source.notify, role = Role.Switch) { on ->
+                    actions.onNotify(source.id, on)
+                    if (on) permission.request()
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(

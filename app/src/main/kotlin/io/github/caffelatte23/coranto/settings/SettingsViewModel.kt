@@ -2,6 +2,7 @@ package io.github.caffelatte23.coranto.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.db.SourceDao
@@ -68,7 +69,7 @@ class SettingsViewModel(
 
     fun setWifiOnly(on: Boolean) = change { it.copy(wifiOnly = on) }
 
-    fun setAiOn(on: Boolean) = change { it.copy(aiOn = on) }
+    fun cycleNotification() = change { it.copy(notify = NotifyMode.entries.after(it.notify)) }
 
     fun setInterest(value: String) = change { it.copy(interest = value) }
 
@@ -89,7 +90,7 @@ class SettingsViewModel(
     }
 
     // 画面を閉じても、書き込みと予約は最後まで行う
-    private fun change(block: (Settings) -> Settings) {
+    internal fun change(block: (Settings) -> Settings) {
         scope.launch {
             var changed: Settings? = null
             store.update { old ->

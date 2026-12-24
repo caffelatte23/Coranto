@@ -1,5 +1,6 @@
 package io.github.caffelatte23.coranto.settings
 
+import android.Manifest
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -31,6 +32,7 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.time.LocalDate
@@ -67,6 +69,7 @@ class AiSettingsTest {
             .attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 
     @Test fun cancelLeavesAiOffAndSaveShowsOnlyStatus() {
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         show()
         waitFor("未設定")
         press(toggle)
@@ -83,6 +86,8 @@ class AiSettingsTest {
                 .toString()
         compose.onNode(hasSetTextAction()).performTextInput(dummy)
         press("保存")
+        waitFor("今はしない")
+        press("今はしない")
         waitFor("設定済み")
         compose.waitUntil(30000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
         assertTrue(compose.onAllNodesWithText(dummy, substring = true).fetchSemanticsNodes().isEmpty())

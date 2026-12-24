@@ -30,7 +30,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.caffelatte23.coranto.NotificationSettingsLink
 import io.github.caffelatte23.coranto.R
+import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
@@ -46,6 +48,8 @@ private const val FLIP = 180f
 fun SettingsScreen(
     settings: Settings,
     actions: SettingsActions,
+    onNotify: () -> Unit,
+    notificationsBlocked: Boolean,
     modifier: Modifier = Modifier,
     ai: @Composable () -> Unit,
 ) {
@@ -63,6 +67,14 @@ fun SettingsScreen(
                     actions.onInterval,
                 )
                 SwitchRow(stringResource(R.string.settings_wifi), settings.wifiOnly, actions.onWifi)
+                val mode =
+                    when (settings.notify) {
+                        NotifyMode.Digest -> R.string.notice_digest
+                        NotifyMode.All -> R.string.notice_all
+                        NotifyMode.None -> R.string.notice_none
+                    }
+                ValueRow(stringResource(R.string.notice_label), stringResource(mode), onNotify)
+                if (notificationsBlocked) NotificationSettingsLink()
             }
             Group(stringResource(R.string.ai_title)) { ai() }
             Group(stringResource(R.string.settings_data)) {

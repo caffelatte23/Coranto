@@ -8,7 +8,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,12 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -77,6 +81,7 @@ internal fun ArticlePage(
     // 要約だけのときは、最後まで見えても読んだことにしない
     LaunchedEffect(finished, state.summaryOnly) { if (finished && !state.summaryOnly) actions.onRead() }
     val uris = LocalUriHandler.current
+    val context = LocalContext.current
 
     Column(modifier) {
         Header(state.article, { scrolled(list.layoutInfo, weights, amount.value) }, actions)
@@ -91,7 +96,11 @@ internal fun ArticlePage(
             }
             if (state.related.isNotEmpty()) item(key = "related") { Related(state, actions.onOpen) }
         }
-        Footer(onSite = { uris.openUri(state.article.url) }, onNext = actions.onNext)
+        Footer(
+            onSite = { uris.openUri(state.article.url) },
+            onTalk = { talkToClaude(context, state.article.title, state.article.url) },
+            onNext = actions.onNext,
+        )
     }
 }
 
@@ -261,19 +270,30 @@ private fun Related(
 @Composable
 private fun Footer(
     onSite: () -> Unit,
+    onTalk: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = CorantoTheme.colors
     Row(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+        modifier
+            .fillMaxWidth()
+            .height(
+                IntrinsicSize.Min,
+            ).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         Arrangement.spacedBy(8.dp),
     ) {
         TextButton(
             stringResource(R.string.article_site),
             colors.ink,
             onSite,
-            Modifier.border(1.5.dp, colors.ink),
+            Modifier.weight(1f).border(1.5.dp, colors.ink),
+        )
+        TextButton(
+            stringResource(R.string.claude_talk),
+            colors.ink,
+            onTalk,
+            Modifier.weight(1f).border(1.5.dp, colors.ink),
         )
         TextButton(
             stringResource(R.string.article_next),
@@ -292,9 +312,14 @@ private fun TextButton(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier.heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        modifier
+            .fillMaxHeight()
+            .heightIn(
+                min = 52.dp,
+            ).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp),
         Alignment.Center,
     ) {
-        BasicText(label, style = CorantoTheme.type.tile.copy(color = color))
+        BasicText(label, style = CorantoTheme.type.tile.copy(color = color, textAlign = TextAlign.Center))
     }
 }

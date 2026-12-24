@@ -10,6 +10,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
@@ -31,6 +32,14 @@ class SyncWorkerTest {
         Application(),
         SyncHost {
         override lateinit var syncRunner: SyncRunner
+        var completions = 0
+
+        override suspend fun onSynced(
+            result: SyncResult,
+            digest: Digest?,
+        ) {
+            completions++
+        }
     }
 
     private val host = RuntimeEnvironment.getApplication() as Host
@@ -44,8 +53,11 @@ class SyncWorkerTest {
                 val sources = db.sourceDao()
                 sources.insert(Source(feedUrl = "https://example.com/a", title = "A"))
                 sources.insert(Source(feedUrl = "https://example.com/b", title = "B"))
+                host.syncRunner.run()
+                assertEquals(0, host.completions)
                 val worker = TestListenableWorkerBuilder<SyncWorker>(host).build()
                 assertEquals(ListenableWorker.Result.success(), worker.doWork())
+                assertEquals(1, host.completions)
                 assertEquals(listOf("network", "network"), sources.list().map { it.error })
             } finally {
                 db.close()
