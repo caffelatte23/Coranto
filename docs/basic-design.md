@@ -129,7 +129,7 @@ MVPは「端末の中だけで動くリーダー＋1日1回の今日のまとめ
 
 **文字**
 
-- 書体は、欧文がSchibsted Grotesk、和文がNoto Sans JP。
+- 書体は、欧文がSchibsted Grotesk、和文がNoto Sans JP。太さ400・700・800ごとに、この順で `Typeface.CustomFallbackBuilder` でつなぐ。このAPIが使え、TLS 1.3も標準で使えるAndroid 10（API 29）を最低対応バージョンとする。
 - 見出しは太さ800で、記事画面が30sp、紙面の大が24sp、面の中が15〜16sp。
 - 本文は16spで行間1.95倍。設定で小さめ・標準・大きめを選ぶ。端末の文字サイズにも従う。
 
