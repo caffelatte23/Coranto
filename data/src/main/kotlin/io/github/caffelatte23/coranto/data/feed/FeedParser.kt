@@ -122,7 +122,7 @@ private fun JsonObject.string(key: String) = get(key).stringValue()
 private fun plain(text: String) = Jsoup.parse(text).text()
 
 // XML 宣言・処理命令・コメントを飛ばし、外部識別子の引用符内の [ は無視する。
-private val internalSubset =
+internal val internalSubset =
     Regex(
         """(?s)^(?:\s++|<\?.*?\?>|<!--.*?-->)*+<!DOCTYPE\s+(?:[^>"'\[]++|"[^"]*"|'[^']*')*+\[""",
     )
@@ -160,7 +160,7 @@ private val headerCharset = Regex("""(?i);\s*charset\s*=\s*["']?([\w.-]+)""")
 private val xmlCharset = Regex("""(?i)^\s*<\?xml\s+[^>]*encoding\s*=\s*["']([\w.-]+)["']""")
 private const val PROLOG = 512
 
-private fun decode(
+internal fun decode(
     bytes: ByteArray,
     contentType: String?,
 ): String {
