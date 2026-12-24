@@ -41,7 +41,13 @@ class SettingsViewModelTest {
     @After
     fun close() = models.close(db, scope)
 
-    private fun model() = models.track(SettingsViewModel(store, scope) { scheduled += it.intervalMin to it.wifiOnly })
+    private fun model() =
+        models.track(
+            SettingsViewModel(store, db.sourceDao(), scope) {
+                scheduled +=
+                    it.intervalMin to it.wifiOnly
+            },
+        )
 
     private fun <T> after(
         change: SettingsViewModel.() -> Unit,

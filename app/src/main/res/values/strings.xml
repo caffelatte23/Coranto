@@ -90,4 +90,12 @@
     <string name="theme_vivid_note">白地にはっきりした色。見出しが一番目に入ります</string>
     <string name="theme_dark_note">黒地に、少し落とした色。暗い場所向けです</string>
     <string name="theme_follow">端末がダークモードのときはダークにする</string>
+    <string name="opml_import">OPMLを読み込む</string>
+    <string name="opml_import_note">ほかのリーダーからまとめて移せます</string>
+    <string name="opml_export">OPMLで書き出す</string>
+    <string name="opml_imported">%1$d件追加しました</string>
+    <string name="opml_import_failed">OPMLを読み込めませんでした</string>
+    <string name="opml_exported">書き出しました</string>
+    <string name="opml_export_failed">書き出せませんでした</string>
+    <string name="settings_data">データ</string>
 </resources>

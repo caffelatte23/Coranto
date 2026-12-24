@@ -119,4 +119,13 @@ class OpmlTest {
         val deep = opml("<outline>".repeat(10000) + outline + "</outline>".repeat(10000))
         assertThrows(FeedParseException::class.java) { readOpml(deep.toByteArray()) }
     }
+
+    @Test
+    fun streamOverTheLimitIsRejected() {
+        val head = "<opml version=\"2.0\"><body></body></opml>"
+        val endless = head + " ".repeat(5 * 1024 * 1024)
+
+        assertThrows(FeedParseException::class.java) { readOpml(endless.byteInputStream()) }
+        assertEquals(emptyList<OpmlFeed>(), readOpml(head.byteInputStream()))
+    }
 }
