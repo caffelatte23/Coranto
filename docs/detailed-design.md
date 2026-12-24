@@ -265,6 +265,8 @@ SyncRunnerは、全ソースの取得、今日のまとめ、片付けの順に�
 
 ### フィードを探す
 
+「AI」分野のおすすめには、フィードを配信している Zenn トピック「AI」を使います。
+
 1. 入力されたURLを読み、フィードならそのまま使う。
 1. HTMLなら `link rel="alternate"` のうち、RSS・Atom・JSON Feedを候補にする。
 1. なければ `/feed`、`/rss`、`/atom.xml`、`/index.xml` を順に試す。
