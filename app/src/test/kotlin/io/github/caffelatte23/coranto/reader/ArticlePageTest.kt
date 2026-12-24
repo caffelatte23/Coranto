@@ -2,9 +2,10 @@ package io.github.caffelatte23.coranto.reader
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -198,8 +199,9 @@ class ArticlePageTest {
 
         bookmark.performClick()
 
-        await { savedAt(id) != null }
-        bookmark.assertIsOn()
+        // DB より画面の反映が遅れるので、印が変わるまで待つ
+        await { bookmark.fetchSemanticsNode().config[SemanticsProperties.ToggleableState] == ToggleableState.On }
+        assertNotNull(savedAt(id))
         assertEquals("あとで読むに保存しました", snack.message?.text)
         bookmark.performClick()
         await { savedAt(id) == null }
