@@ -1,0 +1,144 @@
+package io.github.caffelatte23.coranto.home
+
+import androidx.room.Room
+import io.github.caffelatte23.coranto.core.Topic
+import io.github.caffelatte23.coranto.core.items
+import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.data.db.Article
+import io.github.caffelatte23.coranto.data.db.CorantoDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+private const val MINUTE = 60_000L
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class HomeViewModelTest {
+    private val db =
+        Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), CorantoDb::class.java).build()
+    private val articles = db.articleDao()
+    private val settings = MutableStateFlow(Settings())
+
+    @Before
+    fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun close() {
+        db.close()
+        Dispatchers.resetMain()
+    }
+
+    private suspend fun add(
+        key: Int,
+        topic: Topic? = null,
+    ) = articles.insert(
+        Article(
+            urlKey = "$key",
+            url = "https://example.com/$key",
+            title = "記事$key",
+            topic = topic?.name,
+            publishedAt = key.toLong(),
+            fetchedAt = key.toLong(),
+        ),
+    )
+
+    private suspend fun HomeViewModel.await(condition: (HomeState) -> Boolean) =
+        withTimeout(30_000) { state.first(condition) }
+
+    private fun HomeState.ids() = blocks.flatMap { it.items }.map { it.id }
+
+    @Test
+    fun pageDoesNotMoveWhenArticlesArrive() =
+        runBlocking {
+            val first = add(1)
+            val model = HomeViewModel(articles, settings)
+            val before = model.await { it.blocks.isNotEmpty() }
+
+            add(2)
+            articles.setRead(first, 10)
+            val after = model.await { it.cards[first]?.readAt != null }
+
+            assertEquals(before.blocks, after.blocks)
+        }
+
+    @Test
+    fun emptyPageFillsWhenTheFirstArticlesArrive() =
+        runBlocking {
+            val model = HomeViewModel(articles, settings)
+            model.await { it.tabs.isNotEmpty() }
+
+            val id = add(1)
+
+            assertEquals(listOf(id), model.await { it.blocks.isNotEmpty() }.ids())
+        }
+
+    @Test
+    fun rebuildsAfter30Minutes() =
+        runBlocking {
+            val first = add(1)
+            val model = HomeViewModel(articles, settings)
+            model.await { it.blocks.isNotEmpty() }
+            val second = add(2)
+
+            model.onStop(0)
+            model.onStart(29 * MINUTE)
+            articles.setRead(first, 10)
+            assertEquals(listOf(first), model.await { it.cards[first]?.readAt != null }.ids())
+
+            model.onStop(30 * MINUTE)
+            model.onStart(60 * MINUTE)
+            assertEquals(listOf(second, first), model.await { it.ids().size == 2 }.ids())
+        }
+
+    @Test
+    fun deletedArticleIsDroppedFromThePage() =
+        runBlocking {
+            add(1)
+            val kept = add(2)
+            val model = HomeViewModel(articles, settings)
+            model.await { it.ids().size == 2 }
+
+            articles.deleteOld(2)
+
+            assertEquals(listOf(kept), model.await { it.ids().size == 1 }.ids())
+        }
+
+    @Test
+    fun tabsFollowSettings() =
+        runBlocking {
+            settings.value = Settings(topics = listOf(Topic.Web, Topic.Android))
+            val web = add(1, Topic.Web)
+            val other = add(2)
+            val model = HomeViewModel(articles, settings)
+
+            val top = model.await { it.blocks.isNotEmpty() }
+            assertEquals(
+                listOf(HomeTab.Top, HomeTab.Fresh, HomeTab.ByTopic(Topic.Web), HomeTab.ByTopic(Topic.Android)),
+                top.tabs,
+            )
+
+            model.select(HomeTab.ByTopic(Topic.Web))
+            assertEquals(listOf(web), model.await { it.tab == HomeTab.ByTopic(Topic.Web) }.ids())
+            model.select(HomeTab.Fresh)
+            assertEquals(listOf(other, web), model.await { it.tab == HomeTab.Fresh }.ids())
+
+            model.select(HomeTab.ByTopic(Topic.Android))
+            model.await { it.tab == HomeTab.ByTopic(Topic.Android) }
+            settings.value = Settings()
+            assertEquals(HomeTab.Top, model.await { it.tabs.size == 2 }.tab)
+        }
+}
