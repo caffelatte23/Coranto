@@ -8,6 +8,7 @@ import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.feed.FeedClient
+import io.github.caffelatte23.coranto.data.feed.FeedFinder
 import io.github.caffelatte23.coranto.data.feed.FeedParser
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,7 @@ class Container(
             .build()
     }
     val syncRunner by lazy { SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis) }
+    val feedFinder by lazy { FeedFinder(FeedClient(http), FeedParser()) }
     val bodyLoader by lazy { BodyLoader(http, db.articleDao()) }
     val actions by lazy { ArticleActions(db.articleDao(), bodyLoader, scope, System::currentTimeMillis) }
 
