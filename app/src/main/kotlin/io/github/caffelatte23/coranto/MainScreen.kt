@@ -47,9 +47,8 @@ import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.home.Home
 import io.github.caffelatte23.coranto.home.HomeRefresh
 import io.github.caffelatte23.coranto.home.HomeViewModel
-import io.github.caffelatte23.coranto.home.order
+import io.github.caffelatte23.coranto.home.page
 import io.github.caffelatte23.coranto.home.settle
-import io.github.caffelatte23.coranto.reader.Page
 import io.github.caffelatte23.coranto.reader.ReaderLayer
 import io.github.caffelatte23.coranto.reader.ReaderStack
 import io.github.caffelatte23.coranto.reader.lowered
@@ -128,7 +127,7 @@ fun MainScreen(
                                 swipes = swipes,
                                 onRefresh = home::refresh,
                                 onShowAll = showSaved,
-                                onOpen = { motion.open(Page.Article(it, state.order(it))) },
+                                onOpen = { motion.open(state.page(it)) },
                             )
                         }
 
@@ -278,7 +277,7 @@ private fun homeViewModel(container: Container): HomeViewModel =
                 // まとめと片付けは、画面を閉じても続ける
                 container.scope.launch { container.syncRunner.run { onFetched() } }.join()
             }, { id, count -> app.getString(id, count) })
-        HomeViewModel(container.db.articleDao(), container.settingStore.settings, refresh)
+        HomeViewModel(container.db.articleDao(), container.settingStore.settings, refresh, container.db.digestDao())
     }
 
 @Composable

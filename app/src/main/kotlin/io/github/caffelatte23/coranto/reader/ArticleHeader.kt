@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -88,13 +89,14 @@ private fun Bookmark(
 }
 
 @Composable
-private fun IconButton(
+internal fun IconButton(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    tint: Color = CorantoTheme.colors.ink,
 ) {
     Box(modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick), Alignment.Center) {
-        Image(painterResource(icon), label, colorFilter = ColorFilter.tint(CorantoTheme.colors.ink))
+        Image(painterResource(icon), label, colorFilter = ColorFilter.tint(tint))
     }
 }

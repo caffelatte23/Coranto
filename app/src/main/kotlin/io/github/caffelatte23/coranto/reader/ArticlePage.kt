@@ -309,7 +309,7 @@ private fun Footer(
 }
 
 @Composable
-private fun TextButton(
+internal fun TextButton(
     label: String,
     color: Color,
     onClick: () -> Unit,

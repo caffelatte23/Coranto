@@ -199,6 +199,10 @@ private fun BlockView(
         color: Int,
         modifier: Modifier = Modifier,
     ) {
+        if (item.digest) {
+            DigestFace(item.title, { onOpen(item.id) }, modifier.then(entrance(item.id)))
+            return
+        }
         val card = state.cards.getValue(item.id)
         HomeSwipe(card, swipes, modifier.then(entrance(item.id))) {
             Face(card, shape, colors.face(color), { onOpen(card.id) }, it, now)

@@ -87,12 +87,12 @@ class PageTurner(
 
     /** [next] をめくって一番上にする */
     fun turnTo(next: Long) {
-        val page = stack.pages.lastOrNull() as? Page.Article ?: return
+        val page = stack.pages.lastOrNull() ?: return
         landNow()
         job?.cancel()
         turn.under = next
         landing = {
-            stack.replaceTop(page.copy(id = next))
+            stack.replaceTop(Page.Article(next, page.order))
             turn.clear()
         }
         job =

@@ -53,6 +53,7 @@ class RefreshTest {
                 articles,
                 MutableStateFlow(Settings()),
                 HomeRefresh(db.sourceDao(), fetch, { id, count -> app.getString(id, count) }, { clock }),
+                db.digestDao(),
             ),
         )
 
