@@ -1,0 +1,8 @@
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>新聞</title><link rel="alternate" href="https://example.com/"/>
+  <entry>
+    <title>記事</title><link href="https://example.com/posts/1"/>
+    <category term="Kotlin"/><published>2026-12-23T12:10:00Z</published>
+  </entry>
+  <entry><link href="/2"/></entry>
+</feed>

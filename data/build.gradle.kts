@@ -19,7 +19,11 @@ android {
 
 dependencies {
     api(project(":core"))
+    implementation(libs.rssparser)
+    implementation(libs.jsoup)
+    implementation(libs.serialization.json)
 
+    testImplementation(libs.coroutines.test)
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
 }
