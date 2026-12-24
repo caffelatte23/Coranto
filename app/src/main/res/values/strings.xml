@@ -17,4 +17,12 @@
     <string name="source_more">"%1$s　ほか%2$d件"</string>
     <string name="meta_time">"　%1$s"</string>
     <string name="meta_read">"　既読"</string>
+    <string name="article_back">戻る</string>
+    <string name="article_share">共有</string>
+    <string name="article_date">%1$d月%2$d日 %3$d:%4$02d</string>
+    <string name="article_minutes">"　約%1$d分"</string>
+    <string name="article_related">%1$sの記事</string>
+    <string name="article_site">元のサイト</string>
+    <string name="article_next">次の記事へ</string>
+    <string name="article_end">ここまでで全部です</string>
 </resources>

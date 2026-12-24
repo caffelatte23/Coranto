@@ -141,4 +141,19 @@ class HomeViewModelTest {
             settings.value = Settings()
             assertEquals(HomeTab.Top, model.await { it.tabs.size == 2 }.tab)
         }
+
+    @Test
+    fun doesNotRebuildWhileReading() =
+        runBlocking {
+            val first = add(1)
+            val model = HomeViewModel(articles, settings)
+            model.await { it.blocks.isNotEmpty() }
+            add(2)
+
+            model.onStop(0)
+            model.onStart(60 * MINUTE, reading = true)
+            articles.setRead(first, 10)
+
+            assertEquals(listOf(first), model.await { it.cards[first]?.readAt != null }.ids())
+        }
 }

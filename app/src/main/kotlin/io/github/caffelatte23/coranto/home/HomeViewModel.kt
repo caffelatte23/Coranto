@@ -80,10 +80,14 @@ class HomeViewModel(
         generation.value++
     }
 
-    fun onStart(now: Long) {
+    /** [reading] は紙面の上に記事を開いている間。その間は組み直さない */
+    fun onStart(
+        now: Long,
+        reading: Boolean = false,
+    ) {
         val stopped = stoppedAt ?: return
         stoppedAt = null
-        if (now - stopped >= AWAY) rebuild()
+        if (!reading && now - stopped >= AWAY) rebuild()
     }
 
     fun onStop(now: Long) {
