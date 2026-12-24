@@ -1,7 +1,9 @@
 package io.github.caffelatte23.coranto.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -59,6 +64,7 @@ fun Home(
     onOpen: (Long) -> Unit,
     modifier: Modifier = Modifier,
     onShowAll: () -> Unit = {},
+    onSettings: () -> Unit = {},
 ) {
     var saved by rememberSaveable { mutableStateOf(HomeTab.Top.key) }
     LaunchedEffect(saved, onSelect) { onSelect(tabOf(saved)) }
@@ -69,6 +75,7 @@ fun Home(
         modifier = modifier,
         now = now,
         onShowAll = onShowAll,
+        onSettings = onSettings,
     )
 }
 
@@ -92,6 +99,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
     onShowAll: () -> Unit = {},
+    onSettings: () -> Unit = {},
 ) {
     // 読み込み前に並べると、戻したスクロール位置が先頭に切り詰められる
     if (state.tabs.isEmpty()) return
@@ -99,7 +107,7 @@ fun HomeScreen(
     val tabScroll = rememberScrollState()
     holder.SaveableStateProvider(state.tab.key) {
         LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
-            item { Logo() }
+            item { Logo(onSettings) }
             stickyHeader { Tabs(state.tabs, state.tab, onSelect, tabScroll) }
             item { Spacer(Modifier.height(14.dp)) }
             if (state.blocks.isEmpty()) item { Empty() }
@@ -220,12 +228,22 @@ private fun BlockView(
 }
 
 @Composable
-private fun Logo() {
-    BasicText(
-        stringResource(R.string.app_name),
-        Modifier.padding(start = 16.dp, top = 6.dp).semantics { heading() },
-        CorantoTheme.type.logo.copy(color = CorantoTheme.colors.ink),
-    )
+private fun Logo(onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(
+            stringResource(R.string.app_name),
+            Modifier.weight(1f).padding(start = 16.dp, top = 6.dp).semantics { heading() },
+            CorantoTheme.type.logo.copy(color = CorantoTheme.colors.ink),
+        )
+        val label = stringResource(R.string.settings_title)
+        Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onSettings), Alignment.Center) {
+            Image(
+                painterResource(R.drawable.ic_settings),
+                label,
+                colorFilter = ColorFilter.tint(CorantoTheme.colors.ink),
+            )
+        }
+    }
 }
 
 @Composable

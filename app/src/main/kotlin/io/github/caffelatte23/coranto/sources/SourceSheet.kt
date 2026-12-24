@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.Knob
 import io.github.caffelatte23.coranto.ui.Sheet
 
 /** 決めごと F。通知の切り替えと、ソースを外す操作 */
@@ -86,19 +86,5 @@ fun SourceSheet(
                 style = CorantoTheme.type.tile.copy(color = if (confirming) colors.bg else colors.ink),
             )
         }
-    }
-}
-
-@Composable
-private fun Knob(
-    on: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val colors = CorantoTheme.colors
-    Box(
-        modifier.size(50.dp, 28.dp).background(if (on) colors.co else colors.hair).padding(4.dp),
-        if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(Modifier.size(20.dp).background(if (on) colors.tx else colors.mut))
     }
 }

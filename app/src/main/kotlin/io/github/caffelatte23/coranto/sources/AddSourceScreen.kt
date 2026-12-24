@@ -49,6 +49,7 @@ import io.github.caffelatte23.coranto.data.feed.RecommendedFeed
 import io.github.caffelatte23.coranto.data.feed.SuggestedFeeds
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
+import io.github.caffelatte23.coranto.ui.TopBar
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -64,7 +65,7 @@ fun AddSourceScreen(
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.drop(1).collect { actions.onEdit() } }
     val colors = CorantoTheme.colors
     Column(modifier.fillMaxSize()) {
-        TopBar(actions.onBack)
+        TopBar(stringResource(R.string.add_title), actions.onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp)) {
             BasicText(
                 stringResource(R.string.add_label),
@@ -90,28 +91,6 @@ fun AddSourceScreen(
             )
             SuggestedFeeds.forEachIndexed { index, feed -> Suggestion(feed, index, registered, actions) }
         }
-    }
-}
-
-@Composable
-private fun TopBar(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = CorantoTheme.colors
-    Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val back = stringResource(R.string.article_back)
-            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBack), Alignment.Center) {
-                Image(painterResource(R.drawable.ic_back), back, colorFilter = ColorFilter.tint(colors.ink))
-            }
-            BasicText(
-                stringResource(R.string.add_title),
-                Modifier.weight(1f).semantics { heading() },
-                CorantoTheme.type.section.copy(color = colors.ink, fontSize = 17.sp),
-            )
-        }
-        Hairline()
     }
 }
 
