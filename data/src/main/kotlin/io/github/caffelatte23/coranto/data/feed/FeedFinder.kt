@@ -16,6 +16,7 @@ data class FoundFeed(
 private val types = setOf("application/rss+xml", "application/atom+xml", "application/feed+json")
 private val paths = listOf("/feed", "/rss", "/atom.xml", "/index.xml")
 private val scheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")
+private val hostWithPort = Regex("""(?i)^(localhost|[a-z0-9.-]+\.[a-z0-9-]+):[0-9]+([/?#]|$)""")
 
 class FeedFinder(
     private val client: FeedClient,
@@ -24,9 +25,8 @@ class FeedFinder(
     suspend fun find(input: String): List<FoundFeed> =
         withContext(Dispatchers.Default) {
             val raw = input.trim()
-            val url =
-                (if (scheme.containsMatchIn(raw)) raw else "https://$raw").toHttpUrlOrNull()
-                    ?: return@withContext emptyList()
+            val needsHttps = !scheme.containsMatchIn(raw) || hostWithPort.containsMatchIn(raw)
+            val url = (if (needsHttps) "https://$raw" else raw).toHttpUrlOrNull() ?: return@withContext emptyList()
             val page = fetch(url.toString()) ?: return@withContext emptyList()
             val direct = parse(page)
             if (direct != null) return@withContext listOf(direct)
@@ -50,7 +50,7 @@ class FeedFinder(
                 ?.charset()
                 ?.name()
         val doc = Jsoup.parse(page.bytes.inputStream(), charset, page.url)
-        val links = doc.select("link[rel=alternate][href][type]")
+        val links = doc.select("link[rel=alternate][href][type]").asSequence()
         val candidates =
             links.mapNotNull { link ->
                 val type =
@@ -63,7 +63,7 @@ class FeedFinder(
                 val url = link.absUrl("href").toHttpUrlOrNull() ?: return@mapNotNull null
                 FoundFeed(url.toString(), link.attr("title").trim())
             }
-        return candidates.distinctBy { it.url }.map { candidate ->
+        return candidates.distinctBy { it.url }.take(MAX_CANDIDATES).toList().map { candidate ->
             if (candidate.title.isNotBlank()) {
                 candidate
             } else {
@@ -77,6 +77,10 @@ class FeedFinder(
         val candidates = paths.mapNotNull { base.resolve(it) }.filterNot { it == base }
         val feed = candidates.firstNotNullOfOrNull { url -> fetch(url.toString())?.let { parse(it) } }
         return listOfNotNull(feed)
+    }
+
+    private companion object {
+        const val MAX_CANDIDATES = 10
     }
 }
 
