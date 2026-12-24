@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +45,17 @@ class BodyLoaderTest {
             val article = checkNotNull(articles.byId(id).first())
             assertEquals(text, plainText(checkNotNull(article.body)))
             assertEquals(2, article.minutes)
+        }
+
+    @Test fun decodesShiftJisFromMetaOnly() =
+        runBlocking {
+            val text = "新聞を読みました。".repeat(30)
+            val page = """<meta charset="Shift_JIS"><article><p>$text</p></article>"""
+            val bytes = Buffer().writeString(page, charset("Shift_JIS"))
+            server.enqueue(MockResponse.Builder().body(bytes).build())
+            val id = insert()
+            assertTrue(loader.ensure(id))
+            assertEquals(text, plainText(checkNotNull(articles.byId(id).first()?.body)))
         }
 
     @Test fun ensureSkipsWhenPresent() =

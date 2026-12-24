@@ -28,6 +28,12 @@ class BodyHtmlTest {
         assertEquals("安全文$text", doc.text().replace(" ", ""))
     }
 
+    @Test fun preservesBreaksAndIndentation() {
+        val doc = clean("<p>前<br>後</p><pre><code>if (ok) {<br>    run()<br>}</code></pre>")
+        assertEquals("前\n後", doc.select("p").single().wholeText())
+        assertEquals("if (ok) {\n    run()\n}", doc.select("pre").single().wholeText())
+    }
+
     @Test fun tableBecomesLines() {
         val doc = clean("<table><tr><th>A</th><th>B</th></tr><tr><td>C</td><td>D</td></tr></table>")
         assertEquals(listOf("A B", "C D"), doc.select("p").eachText())

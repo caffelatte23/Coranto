@@ -1,6 +1,7 @@
 package io.github.caffelatte23.coranto.data.body
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.TextNode
 import org.jsoup.safety.Cleaner
 import org.jsoup.safety.Safelist
 
@@ -23,6 +24,7 @@ fun cleanBody(
 ): String? {
     val document = Jsoup.parseBodyFragment(html, baseUrl)
     document.select("script, style, iframe, object, embed").remove()
+    document.select("br").forEach { it.replaceWith(TextNode("\n")) }
     for (row in document.select("tr")) {
         val line = row.children().joinToString(" ") { it.text() }
         row.tagName("p").text(line)

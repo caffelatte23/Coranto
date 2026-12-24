@@ -12,6 +12,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.jsoup.Jsoup
 
 private const val LIMIT = 5L * 1024 * 1024
 
@@ -39,7 +40,13 @@ class BodyLoader(
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful || response.body.source().request(LIMIT + 1)) return null
             val base = response.request.url.toString()
-            return Readability4J(base, response.body.string()).parse().content?.let { cleanBody(it, base) }
+            val charset =
+                response.body
+                    .contentType()
+                    ?.charset()
+                    ?.name()
+            val document = Jsoup.parse(response.body.byteStream(), charset, base)
+            return Readability4J(base, document).parse().content?.let { cleanBody(it, base) }
         }
     }
 }
