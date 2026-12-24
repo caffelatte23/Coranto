@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.kover)
     alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -17,8 +19,14 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     api(project(":core"))
+    api(libs.room.runtime)
+    ksp(libs.room.compiler)
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
