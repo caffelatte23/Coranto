@@ -118,4 +118,38 @@ class MainScreenSwipeTest {
         swipe(-150f)
         waitFor { stored(id).savedAt == null }
     }
+
+    // ソースがないので、通信はしない
+    @Test
+    fun pullingDownAtTheTopRefreshes() {
+        insert()
+        show()
+        waitFor { shown("記事") }
+
+        compose.onNodeWithText("記事").performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(0f, 20.dp.toPx())) }
+            up()
+        }
+
+        waitFor { shown("新しい記事はまだありません") }
+        assertEquals(false, opened())
+    }
+
+    @Test
+    fun shortPullDoesNotRefresh() {
+        insert()
+        show()
+        waitFor { shown("記事") }
+
+        compose.onNodeWithText("記事").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(0f, 16.dp.toPx())) }
+            up()
+        }
+        compose.waitForIdle()
+
+        assertEquals(false, shown("新しい記事はまだありません"))
+        assertEquals(false, opened())
+    }
 }

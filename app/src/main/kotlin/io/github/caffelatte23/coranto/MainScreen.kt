@@ -37,12 +37,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.home.Home
+import io.github.caffelatte23.coranto.home.HomeRefresh
 import io.github.caffelatte23.coranto.home.HomeViewModel
+import io.github.caffelatte23.coranto.home.settle
 import io.github.caffelatte23.coranto.reader.Page
 import io.github.caffelatte23.coranto.reader.ReaderLayer
 import io.github.caffelatte23.coranto.reader.ReaderStack
@@ -59,6 +62,7 @@ import io.github.caffelatte23.coranto.ui.SnackHost
 import io.github.caffelatte23.coranto.ui.SnackState
 import io.github.caffelatte23.coranto.ui.Swipes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // 選択中の印の幅。項目の 30%〜70%
 private const val BAR = 0.4f
@@ -71,7 +75,7 @@ fun MainScreen(
     onAddSource: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    home: HomeViewModel = viewModel { HomeViewModel(container.db.articleDao(), container.settingStore.settings) },
+    home: HomeViewModel = homeViewModel(container),
 ) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     val holder = rememberSaveableStateHolder()
@@ -93,20 +97,29 @@ fun MainScreen(
         // 記事の下に隠れた紙面は、読み上げない
         val hidden = if (reading) Modifier.clearAndSetSemantics {} else Modifier
         Column(hidden.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().settle(tab, y = 6)) {
                 holder.SaveableStateProvider(tab) {
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
                             if (state.blocks.isNotEmpty()) FirstHint(container, swipes)
-                            Home(state, home::select, now, onSettings = onSettings, swipes = swipes, onShowAll = {
-                                tab = MainTab.Saved
-                            }, onOpen = { id ->
-                                val shelf = state.shelf.map { it.id }
-                                val page = state.blocks.flatMap { it.items }.map { it.id }
-                                val order = if (id in shelf) shelf else page
-                                stack.open(Page.Article(id, order))
-                            })
+                            Message(state.message, snack, home::messageShown)
+                            val showSaved = { tab = MainTab.Saved }
+                            Home(
+                                state,
+                                home::select,
+                                now,
+                                onSettings = onSettings,
+                                swipes = swipes,
+                                onRefresh = home::refresh,
+                                onShowAll = showSaved,
+                                onOpen = { id ->
+                                    val shelf = state.shelf.map { it.id }
+                                    val page = state.blocks.flatMap { it.items }.map { it.id }
+                                    val order = if (id in shelf) shelf else page
+                                    stack.open(Page.Article(id, order))
+                                },
+                            )
                         }
 
                         MainTab.Saved -> {
@@ -123,16 +136,7 @@ fun MainScreen(
         }
         FlyToSaved(swipes.fly)
         if (reading) ReaderLayer(stack, container, snack)
-        // 記事のフッターと下のメニューにかからない高さに出す
-        val above = if (reading) 84.dp else 70.dp
-        SnackHost(
-            snack,
-            Modifier
-                .align(
-                    Alignment.BottomCenter,
-                ).safeDrawingPadding()
-                .padding(start = 12.dp, end = 12.dp, bottom = above),
-        )
+        BottomSnack(snack, reading, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -253,4 +257,42 @@ private fun FirstHint(
         swipes.wiggle()
         container.showHint.value = false
     }
+}
+
+@Composable
+private fun homeViewModel(container: Container): HomeViewModel =
+    viewModel {
+        val app = checkNotNull(this[APPLICATION_KEY])
+        val refresh =
+            HomeRefresh(container.db.sourceDao(), { onFetched ->
+                // まとめと片付けは、画面を閉じても続ける
+                container.scope.launch { container.syncRunner.run { onFetched() } }.join()
+            }, { id, count -> app.getString(id, count) })
+        HomeViewModel(container.db.articleDao(), container.settingStore.settings, refresh)
+    }
+
+@Composable
+private fun Message(
+    message: String?,
+    snack: SnackState,
+    onShow: () -> Unit,
+) {
+    val shown by rememberUpdatedState(onShow)
+    LaunchedEffect(message) {
+        if (message != null) {
+            snack.show(message)
+            shown()
+        }
+    }
+}
+
+/** 記事のフッターと下のメニューにかからない高さに出す */
+@Composable
+private fun BottomSnack(
+    snack: SnackState,
+    reading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val above = if (reading) 84.dp else 70.dp
+    SnackHost(snack, modifier.safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = above))
 }
