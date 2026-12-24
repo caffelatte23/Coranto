@@ -1,7 +1,9 @@
 package io.github.caffelatte23.coranto.data.body
 
 import io.github.caffelatte23.coranto.core.minutesOf
+import io.github.caffelatte23.coranto.data.LIMIT
 import io.github.caffelatte23.coranto.data.db.ArticleDao
+import io.github.caffelatte23.coranto.data.readResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -13,8 +15,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
-
-private const val LIMIT = 5L * 1024 * 1024
 
 class BodyLoader(
     private val http: OkHttpClient,
@@ -35,10 +35,10 @@ class BodyLoader(
             }
         }
 
-    private fun fetch(target: HttpUrl): String? {
+    private suspend fun fetch(target: HttpUrl): String? {
         val request = Request.Builder().url(target).build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful || response.body.source().request(LIMIT + 1)) return null
+        return http.newCall(request).readResponse { response ->
+            if (!response.isSuccessful || response.body.source().request(LIMIT + 1)) return@readResponse null
             val base = response.request.url.toString()
             val charset =
                 response.body
@@ -46,7 +46,7 @@ class BodyLoader(
                     ?.charset()
                     ?.name()
             val document = Jsoup.parse(response.body.byteStream(), charset, base)
-            return Readability4J(base, document).parse().content?.let { cleanBody(it, base) }
+            Readability4J(base, document).parse().content?.let { cleanBody(it, base) }
         }
     }
 }

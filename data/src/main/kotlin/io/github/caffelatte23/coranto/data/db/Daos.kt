@@ -29,6 +29,24 @@ interface SourceDao {
     @Update
     suspend fun update(source: Source)
 
+    @Query("UPDATE source SET error = :error WHERE id = :id")
+    suspend fun setError(
+        id: Long,
+        error: String,
+    )
+
+    @Query(
+        "UPDATE source SET fetched_at = :at, feed_url = :url, etag = :etag, last_modified = :modified, " +
+            "error = NULL WHERE id = :id",
+    )
+    suspend fun fetched(
+        id: Long,
+        at: Long,
+        url: String,
+        etag: String?,
+        modified: String?,
+    )
+
     @Query("DELETE FROM source WHERE id = :id")
     suspend fun delete(id: Long)
 }
@@ -49,6 +67,12 @@ private const val CHUNK = 900
 
 /** 一覧（[ArticleCard]）の問い合わせ。[ArticleDao] から使う */
 abstract class ArticleCardDao {
+    @Query(
+        "SELECT title FROM article WHERE read_at IS NOT NULL OR saved_at IS NOT NULL " +
+            "ORDER BY MAX(IFNULL(read_at, 0), IFNULL(saved_at, 0)) DESC LIMIT 30",
+    )
+    abstract suspend fun recentTitles(): List<String>
+
     @Query(CARDS + "WHERE (:topic IS NULL OR a.topic = :topic)" + NEWEST + " LIMIT :limit")
     abstract fun cards(
         topic: String?,
@@ -96,6 +120,16 @@ abstract class ArticleDao : ArticleCardDao() {
     @Query("SELECT * FROM article WHERE url_key = :key")
     abstract suspend fun byKey(key: String): Article?
 
+    @Query("SELECT id FROM article WHERE url_key = :key")
+    abstract suspend fun idByKey(key: String): Long?
+
+    @Query("UPDATE article SET title = :title, summary = :summary WHERE id = :id")
+    abstract suspend fun updateText(
+        id: Long,
+        title: String,
+        summary: String,
+    )
+
     /** 追加した id を返す。同じ urlKey があれば例外にするので、先に [byKey] で確かめる */
     @Insert
     abstract suspend fun insert(article: Article): Long
@@ -118,12 +152,6 @@ abstract class ArticleDao : ArticleCardDao() {
         body: String,
         minutes: Int,
     )
-
-    @Query(
-        "SELECT title FROM article WHERE read_at IS NOT NULL OR saved_at IS NOT NULL " +
-            "ORDER BY MAX(IFNULL(read_at, 0), IFNULL(saved_at, 0)) DESC LIMIT 30",
-    )
-    abstract suspend fun recentTitles(): List<String>
 
     /** 公開日時が [limit]（エポックミリ秒）より前の、保存していない記事を消す */
     @Query("DELETE FROM article WHERE saved_at IS NULL AND published_at < :limit")

@@ -5,10 +5,19 @@ import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import io.github.caffelatte23.coranto.data.SettingStore
+import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.feed.FeedClient
+import io.github.caffelatte23.coranto.data.feed.FeedParser
+import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+private const val CONNECT = 10L
+private const val READ = 20L
 
 private const val CACHE = 100L * 1024 * 1024
 
@@ -22,6 +31,15 @@ class Container(
         val cache = DiskCache.Builder().directory(context.cacheDir.resolve("images")).maxSizeBytes(CACHE)
         ImageLoader.Builder(context).diskCache { cache.build() }.build()
     }
+    val http by lazy {
+        OkHttpClient
+            .Builder()
+            .connectTimeout(CONNECT, TimeUnit.SECONDS)
+            .readTimeout(READ, TimeUnit.SECONDS)
+            .build()
+    }
+    val syncRunner by lazy { SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis) }
+    val bodyLoader by lazy { BodyLoader(http, db.articleDao()) }
 
     /** 画面を閉じても続ける処理に使う */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
