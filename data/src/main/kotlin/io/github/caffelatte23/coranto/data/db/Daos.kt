@@ -152,6 +152,10 @@ abstract class ArticleDao : ArticleCardDao() {
     @Query("SELECT * FROM article WHERE id = :id")
     abstract fun byId(id: Long): Flow<Article?>
 
+    /** 既読の記事。読んだ状態が変わったことを知るのに使う */
+    @Query("SELECT id FROM article WHERE read_at IS NOT NULL ORDER BY id")
+    abstract fun readIds(): Flow<List<Long>>
+
     @Query("SELECT * FROM article WHERE url_key = :key")
     abstract suspend fun byKey(key: String): Article?
 

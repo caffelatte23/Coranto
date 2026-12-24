@@ -73,13 +73,17 @@ internal fun ArticlePage(
     state: ArticleState.Ready,
     actions: PageActions,
     modifier: Modifier = Modifier,
+    /** 下に敷いている間は false */
+    front: Boolean = true,
 ) {
     val list = rememberLazyListState()
     val weights = remember(state.article, state.parts) { weightsOf(state) }
     val amount = remember(weights) { derivedStateOf { readAmount(list.layoutInfo, weights) } }
     val finished by remember(amount) { derivedStateOf { amount.value >= READ } }
     // 要約だけのときは、最後まで見えても読んだことにしない
-    LaunchedEffect(finished, state.summaryOnly) { if (finished && !state.summaryOnly) actions.onRead() }
+    LaunchedEffect(finished, state.summaryOnly, front) {
+        if (front && finished && !state.summaryOnly) actions.onRead()
+    }
     val uris = LocalUriHandler.current
     val context = LocalContext.current
 
