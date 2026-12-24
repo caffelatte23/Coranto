@@ -143,6 +143,8 @@ class SyncRunner(
     }
 }
 
+private val omission = Regex("""(?:…|\.{3})\s*]?$""")
+
 private fun FeedEntry.toArticle(
     key: String,
     topic: String?,
@@ -151,15 +153,16 @@ private fun FeedEntry.toArticle(
     hatena: Boolean,
 ): Article {
     val body = if (hatena) null else content?.let { cleanBody(it, url) }
+    val text = body?.let(::plainText)?.takeUnless(omission::containsMatchIn)
     return Article(
         urlKey = key,
         url = url,
         title = title,
         summary = summary,
-        body = body,
+        body = body.takeIf { text != null },
         imageUrl = imageUrl,
         topic = topic ?: topicOf(title, tags)?.name,
-        minutes = body?.let { minutesOf(plainText(it)) },
+        minutes = text?.let(::minutesOf),
         publishedAt = published,
         fetchedAt = now,
     )
