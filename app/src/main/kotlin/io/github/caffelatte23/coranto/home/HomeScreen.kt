@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
@@ -122,7 +124,8 @@ fun HomeScreen(
                     Shelf(state.shelf, onOpen, onShowAll)
                     return@itemsIndexed
                 }
-                Box(Modifier.padding(horizontal = 16.dp)) {
+                val nudge = if (index == 0 && swipes != null) Modifier.nudged(swipes) else Modifier
+                Box(nudge.padding(horizontal = 16.dp)) {
                     if (state.tab == HomeTab.Fresh && block is Block.Headline) {
                         val card = state.cards.getValue(block.item.id)
                         Column {
@@ -308,3 +311,12 @@ private fun Empty() {
         CorantoTheme.type.section.copy(color = CorantoTheme.colors.ink, textAlign = TextAlign.Center),
     )
 }
+
+private fun Modifier.nudged(swipes: Swipes) =
+    offset {
+        IntOffset(
+            swipes.nudge.value.dp
+                .roundToPx(),
+            0,
+        )
+    }

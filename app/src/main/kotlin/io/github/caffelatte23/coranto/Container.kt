@@ -14,6 +14,7 @@ import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -43,6 +44,12 @@ class Container(
     val feedFinder by lazy { FeedFinder(FeedClient(http), FeedParser()) }
     val bodyLoader by lazy { BodyLoader(http, db.articleDao()) }
     val actions by lazy { ArticleActions(db.articleDao(), bodyLoader, scope, System::currentTimeMillis) }
+
+    /** はじめにの直後の取得が終わり、紙面の組み直しを待っている */
+    val firstFetched = MutableStateFlow(false)
+
+    /** 左右に動かせることの案内を、まだ出していない */
+    val showHint = MutableStateFlow(false)
 
     /** 画面を閉じても続ける処理に使う */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

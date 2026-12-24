@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import io.github.caffelatte23.coranto.CorantoApplication
 import io.github.caffelatte23.coranto.MainActivity
+import io.github.caffelatte23.coranto.OnboardedRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -26,11 +27,16 @@ class SettingsFlowTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
+    @get:Rule
+    val onboarded = OnboardedRule()
+
     private fun waitFor(text: String) =
         compose.waitUntil(30_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
     fun choosingAThemeFromHomeChangesTheSetting() {
+        val app = RuntimeEnvironment.getApplication() as CorantoApplication
+        onboarded.finishOnboarding()
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(30_000) {
                 compose.onAllNodesWithContentDescription("設定").fetchSemanticsNodes().isNotEmpty()
@@ -41,7 +47,6 @@ class SettingsFlowTest {
             waitFor("くっきり")
             compose.onNodeWithText("くっきり").performClick()
 
-            val app = RuntimeEnvironment.getApplication() as CorantoApplication
             compose.waitUntil(30_000) {
                 runBlocking {
                     app.container.settingStore.settings

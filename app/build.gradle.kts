@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.caffelatte23.coranto"
-        testInstrumentationRunner = "io.github.caffelatte23.coranto.CorantoTestRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 29
         targetSdk = 37
         versionCode = 1
@@ -90,6 +90,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.work.testing)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.junit4)
     androidTestImplementation(libs.compose.ui.test.junit4)

@@ -28,11 +28,13 @@ fun scheduleSync(
     context: Context,
     intervalMin: Int,
     wifiOnly: Boolean,
+    keep: Boolean = false,
 ) {
     val network = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
     val request =
         PeriodicWorkRequestBuilder<SyncWorker>(intervalMin.toLong(), TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
             .build()
-    WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync", ExistingPeriodicWorkPolicy.UPDATE, request)
+    val policy = if (keep) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE
+    WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync", policy, request)
 }
