@@ -10,6 +10,7 @@ import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleSource
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Source
+import io.github.caffelatte23.coranto.data.digest.DigestMaker
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedEntry
 import io.github.caffelatte23.coranto.data.feed.FeedParser
@@ -44,6 +45,7 @@ class SyncRunner(
     private val client: FeedClient,
     private val parser: FeedParser,
     private val clock: () -> Long,
+    private val digestMaker: DigestMaker? = null,
 ) {
     private val sources = db.sourceDao()
     private val articles = db.articleDao()
@@ -51,24 +53,31 @@ class SyncRunner(
     private val mutex = Mutex()
     private val slots = Semaphore(PARALLELISM)
 
-    suspend fun run(onFetched: (SyncResult) -> Unit = {}): SyncResult =
-        mutex.withLock {
-            val results =
-                coroutineScope {
-                    sources
-                        .list()
-                        .map { source ->
-                            async(Dispatchers.Default) { slots.withPermit { sync(source) } }
-                        }.awaitAll()
-                }
-            val result = SyncResult(results.flatMap { it.newIds }, results.flatMap { it.notifyIds })
-            onFetched(result)
-            val now = clock()
-            articles.deleteOld(now - retention)
-            val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
-            db.digestDao().deleteBefore(today.minusDays(DAYS).toString())
-            result
+    suspend fun run(onFetched: (SyncResult) -> Unit = {}): SyncResult {
+        val result =
+            mutex.withLock {
+                val results =
+                    coroutineScope {
+                        sources
+                            .list()
+                            .map { source ->
+                                async(Dispatchers.Default) { slots.withPermit { sync(source) } }
+                            }.awaitAll()
+                    }
+                SyncResult(results.flatMap { it.newIds }, results.flatMap { it.notifyIds })
+            }
+        onFetched(result)
+        val now = clock()
+        val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+        runCatching { digestMaker?.makeIfDue(local) }.onFailure {
+            if (it is CancellationException || it is Error) throw it
         }
+        mutex.withLock {
+            articles.deleteOld(now - retention)
+            db.digestDao().deleteBefore(local.toLocalDate().minusDays(DAYS).toString())
+        }
+        return result
+    }
 
     suspend fun runOne(sourceId: Long): SyncResult =
         mutex.withLock {
