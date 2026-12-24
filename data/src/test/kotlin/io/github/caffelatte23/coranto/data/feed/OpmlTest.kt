@@ -35,6 +35,12 @@ class OpmlTest {
         assertEquals(OpmlFeed(title, source.feedUrl, source.siteUrl), readOpml(xml.toByteArray()).single())
     }
 
+    @Test fun removesOnlyInvalidXmlCharactersFromTitle() {
+        val source = Source(title = "A\u0001\uD800B\uDC00\uFFFE\uFFFF📰\tC", feedUrl = url)
+        val xml = writeOpml(listOf(source))
+        assertEquals("AB📰\tC", readOpml(xml.toByteArray()).single().title)
+    }
+
     @Test fun readsNestedFolders() {
         val xml = opml("<outline text='A'><outline text='B'>$outline</outline></outline>")
         assertEquals(listOf(feed), readOpml(xml.toByteArray()))

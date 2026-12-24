@@ -62,6 +62,8 @@ private fun XmlPullParser.outline(): OpmlFeed? {
     return OpmlFeed(attr("title") ?: attr("text") ?: host, url, site)
 }
 
+private val invalidXmlChars = Regex("""[\u0000-\u0008\u000B\u000C\u000E-\u001F\p{Cs}\uFFFE\uFFFF]""")
+
 fun writeOpml(sources: List<Source>): String {
     val output = StringWriter()
     with(Xml.newSerializer()) {
@@ -73,10 +75,11 @@ fun writeOpml(sources: List<Source>): String {
         endTag(null, "head")
         startTag(null, "body")
         for (source in sources) {
+            val title = source.title.replace(invalidXmlChars, "")
             startTag(null, "outline")
             attribute(null, "type", "rss")
-            attribute(null, "text", source.title)
-            attribute(null, "title", source.title)
+            attribute(null, "text", title)
+            attribute(null, "title", title)
             attribute(null, "xmlUrl", source.feedUrl)
             source.siteUrl?.let { attribute(null, "htmlUrl", it) }
             endTag(null, "outline")
