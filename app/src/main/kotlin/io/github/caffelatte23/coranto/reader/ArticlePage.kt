@@ -1,6 +1,5 @@
 package io.github.caffelatte23.coranto.reader
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,14 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -53,7 +46,6 @@ import io.github.caffelatte23.coranto.core.faceColors
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.home.Meta
 import io.github.caffelatte23.coranto.theme.CorantoTheme
-import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.sourceText
 import java.time.Instant
 import java.time.ZoneId
@@ -63,9 +55,10 @@ private const val READ = 0.97f
 private const val YELLOW = 1
 
 /** 記事の画面でできる操作 */
-internal class ArticleActions(
+internal class PageActions(
     val onBack: () -> Unit,
     val onShare: () -> Unit,
+    val onSave: (Boolean) -> Unit,
     val onRead: () -> Unit,
     val onNext: () -> Unit,
     val onOpen: (Long) -> Unit,
@@ -74,7 +67,7 @@ internal class ArticleActions(
 @Composable
 internal fun ArticlePage(
     state: ArticleState.Ready,
-    actions: ArticleActions,
+    actions: PageActions,
     modifier: Modifier = Modifier,
 ) {
     val list = rememberLazyListState()
@@ -86,7 +79,7 @@ internal fun ArticlePage(
     val uris = LocalUriHandler.current
 
     Column(modifier) {
-        Header(state.article, { scrolled(list.layoutInfo, weights, amount.value) }, actions.onBack, actions.onShare)
+        Header(state.article, { scrolled(list.layoutInfo, weights, amount.value) }, actions)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list) {
             item(key = "head") { Head(state.article) }
             item(key = "hero") { state.article.imageUrl?.let { Picture(it, crop = true) } }
@@ -97,53 +90,6 @@ internal fun ArticlePage(
             if (state.related.isNotEmpty()) item(key = "related") { Related(state, actions.onOpen) }
         }
         Footer(onSite = { uris.openUri(state.article.url) }, onNext = actions.onNext)
-    }
-}
-
-@Composable
-private fun Header(
-    article: ArticleCard,
-    amount: () -> Float,
-    onBack: () -> Unit,
-    onShare: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val co = CorantoTheme.colors.co
-    Column(modifier) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .drawWithContent {
-                    drawContent()
-                    val line = 4.dp.toPx()
-                    drawRect(co, Offset(0f, size.height - line), Size(size.width * amount(), line))
-                }.padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(R.drawable.ic_back, stringResource(R.string.article_back), onBack)
-            BasicText(
-                Topic.entries
-                    .find { it.name == article.topic }
-                    ?.label
-                    .orEmpty(),
-                Modifier.weight(1f),
-                CorantoTheme.type.tile.copy(color = CorantoTheme.colors.ink, fontSize = 14.sp),
-            )
-            IconButton(R.drawable.ic_share, stringResource(R.string.article_share), onShare)
-        }
-        Hairline()
-    }
-}
-
-@Composable
-private fun IconButton(
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier.size(48.dp).clickable(role = Role.Button, onClick = onClick), Alignment.Center) {
-        Image(painterResource(icon), label, colorFilter = ColorFilter.tint(CorantoTheme.colors.ink))
     }
 }
 

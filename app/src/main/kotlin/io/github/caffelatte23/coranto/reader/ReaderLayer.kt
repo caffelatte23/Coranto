@@ -2,7 +2,6 @@ package io.github.caffelatte23.coranto.reader
 
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,12 +29,14 @@ import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.core.urlKey
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.SnackState
 
 /** 紙面の上に重ねる記事の層。開いているページがあるときだけ置く */
 @Composable
 fun ReaderLayer(
     stack: ReaderStack,
     container: Container,
+    snack: SnackState,
     modifier: Modifier = Modifier,
 ) {
     // まとめのページは Task 24
@@ -53,7 +54,7 @@ fun ReaderLayer(
                 .pointerInput(Unit) {}
                 .safeDrawingPadding(),
         ) {
-            holder.SaveableStateProvider(page.id) { ArticleRoute(page, stack, container) }
+            holder.SaveableStateProvider(page.id) { ArticleRoute(page, stack, container, snack) }
         }
     }
 }
@@ -89,14 +90,17 @@ private fun ArticleRoute(
     page: Page.Article,
     stack: ReaderStack,
     container: Container,
+    snack: SnackState,
     model: ArticleViewModel =
         viewModel(rememberPageOwner()) {
-            ArticleViewModel(page.id, container.db.articleDao(), container.bodyLoader)
+            ArticleViewModel(page.id, container.db.articleDao(), container.bodyLoader, container.actions)
         },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val end = stringResource(R.string.article_end)
+    val saved = stringResource(R.string.snack_saved)
+    val unsaved = stringResource(R.string.snack_unsaved)
     when (val current = state) {
         ArticleState.Loading -> {}
 
@@ -107,16 +111,20 @@ private fun ArticleRoute(
         is ArticleState.Ready -> {
             ArticlePage(
                 current,
-                ArticleActions(
+                PageActions(
                     onBack = stack::close,
                     onShare = { context.share(current.article) },
+                    onSave = { on ->
+                        model.save(on)
+                        snack.show(if (on) saved else unsaved)
+                    },
                     onRead = model::markRead,
                     onNext = {
                         model.next(page.order) { next ->
                             if (next != null) {
                                 stack.replaceTop(page.copy(id = next))
                             } else {
-                                Toast.makeText(context, end, Toast.LENGTH_SHORT).show()
+                                snack.show(end)
                                 stack.close()
                             }
                         }

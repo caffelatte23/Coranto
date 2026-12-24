@@ -21,24 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.theme.CorantoTheme
-import io.github.caffelatte23.coranto.ui.sourceText
-import io.github.caffelatte23.coranto.ui.timeText
-import java.time.ZoneId
 
 /** 紙面の1つの面。面全体が1つの押せる要素になる。[color] は画像の下と、画像がないときの地の色 */
 @Composable
@@ -49,6 +41,7 @@ fun Face(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
+    note: String? = null,
 ) {
     var failed by remember(card.imageUrl) { mutableStateOf(false) }
     // 画像がないか読めないときは null
@@ -64,14 +57,20 @@ fun Face(
                 )
             }
         }
-    val face = modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpen)
+    // note があるのは棚と保存一覧。時刻の代わりに出し、保存の印は付けない
+    val face =
+        modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .savedMark(card.savedAt != null && note == null)
 
     when (shape) {
-        FaceShape.Hero -> HeroFace(card, color, image, now, face)
-        FaceShape.Tall -> TallFace(card, image, now, face.background(color))
-        FaceShape.Small -> SmallFace(card, now, face.background(color))
-        FaceShape.Wide -> WideFace(card, color, image, now, face)
+        FaceShape.Hero -> HeroFace(card, color, image, now, face, note)
+        FaceShape.Tall -> TallFace(card, image, now, face.background(color), note)
+        FaceShape.Small -> SmallFace(card, now, face.background(color), note)
+        FaceShape.Wide -> WideFace(card, color, image, now, face, note)
         FaceShape.Headline -> HeadlineFace(card, now, face)
+        FaceShape.Shelf -> ShelfFace(card, color, image, note.orEmpty(), face)
     }
 }
 
@@ -82,6 +81,7 @@ private fun HeroFace(
     image: (@Composable (Modifier) -> Unit)?,
     now: Long,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     val colors = CorantoTheme.colors
     val title = CorantoTheme.type.hero.copy(color = colors.ink)
@@ -99,8 +99,8 @@ private fun HeroFace(
                 Alignment.BottomStart,
             ) { Title(card, title.copy(color = colors.tx)) }
         }
-        Lead(card, Modifier.padding(top = if (image == null) 6.dp else 0.dp, bottom = 4.dp))
-        Meta(card, now, colors.mut)
+        if (note == null) Lead(card, Modifier.padding(top = if (image == null) 6.dp else 0.dp, bottom = 4.dp))
+        Meta(card, now, colors.mut, note)
     }
 }
 
@@ -110,6 +110,7 @@ private fun TallFace(
     image: (@Composable (Modifier) -> Unit)?,
     now: Long,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     val tx = CorantoTheme.colors.tx
     Column(modifier) {
@@ -117,7 +118,7 @@ private fun TallFace(
         val top = if (image == null) 12.dp else 0.dp
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = top, bottom = 12.dp)) {
             Title(card, CorantoTheme.type.tall.copy(color = tx), Modifier.padding(bottom = 6.dp))
-            Meta(card, now, tx)
+            Meta(card, now, tx, note)
         }
     }
 }
@@ -127,11 +128,12 @@ private fun SmallFace(
     card: ArticleCard,
     now: Long,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     val tx = CorantoTheme.colors.tx
     Column(modifier.padding(horizontal = 12.dp, vertical = 11.dp)) {
         Title(card, CorantoTheme.type.tile.copy(color = tx), Modifier.padding(bottom = 6.dp))
-        Meta(card, now, tx)
+        Meta(card, now, tx, note)
     }
 }
 
@@ -143,6 +145,7 @@ private fun WideFace(
     image: (@Composable (Modifier) -> Unit)?,
     now: Long,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     val colors = CorantoTheme.colors
     val onColor = image == null
@@ -153,7 +156,7 @@ private fun WideFace(
         Column(Modifier.weight(1f)) {
             val ink = if (onColor) colors.tx else colors.ink
             Title(card, CorantoTheme.type.tile.copy(color = ink), Modifier.padding(bottom = 4.dp))
-            Meta(card, now, if (onColor) colors.tx else colors.mut)
+            Meta(card, now, if (onColor) colors.tx else colors.mut, note)
         }
     }
 }
@@ -172,6 +175,24 @@ private fun HeadlineFace(
     }
 }
 
+@Composable
+private fun ShelfFace(
+    card: ArticleCard,
+    color: Color,
+    image: (@Composable (Modifier) -> Unit)?,
+    note: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CorantoTheme.colors
+    Column(modifier) {
+        val size = Modifier.fillMaxWidth().height(96.dp)
+        if (image == null) Box(size.background(color)) else image(size)
+        val style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp)
+        Title(card, style, Modifier.padding(top = 8.dp, bottom = 4.dp))
+        Meta(card, 0, colors.mut, note)
+    }
+}
+
 /** 新着の1列の1行 */
 @Composable
 fun FreshRow(
@@ -185,6 +206,7 @@ fun FreshRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)
+            .savedMark(card.savedAt != null)
             .padding(vertical = 14.dp),
     ) {
         val style = CorantoTheme.type.section.copy(color = CorantoTheme.colors.ink, fontSize = 17.sp)
@@ -215,26 +237,5 @@ private fun Lead(
         CorantoTheme.type.meta.copy(color = CorantoTheme.colors.ink, fontSize = 14.sp, lineHeight = 1.65.em),
         overflow = TextOverflow.Ellipsis,
         maxLines = 3,
-    )
-}
-
-@Composable
-fun Meta(
-    card: ArticleCard,
-    now: Long,
-    color: Color,
-) {
-    // 太さは書体ごとに焼き込まれているので、書体ごと切り替える
-    val bold = CorantoTheme.type.lead
-    val source = sourceText(card)
-    val time = timeText(card.publishedAt, now, ZoneId.systemDefault())
-    val read = if (card.readAt != null) stringResource(R.string.meta_read) else ""
-    val rest = stringResource(R.string.meta_time, time) + read
-    BasicText(
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontFamily = bold.fontFamily, fontWeight = bold.fontWeight)) { append(source) }
-            append(rest)
-        },
-        style = CorantoTheme.type.meta.copy(color = color),
     )
 }
