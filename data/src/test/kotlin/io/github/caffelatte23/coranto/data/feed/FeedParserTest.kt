@@ -85,6 +85,41 @@ class FeedParserTest {
             assertEquals("https://example.com/ok", parse(json).entries.single().url)
         }
 
+    @Test fun acceptsDoctypeWithoutInternalSubset() =
+        runTest {
+            val dtd = """<!DOCTYPE rss SYSTEM "https://example.invalid/rss-0.91.dtd">"""
+            assertEquals("新聞", parse("$dtd<rss><channel><title>新聞</title></channel></rss>").title)
+        }
+
+    @Test fun doctypeInArticleIsText() =
+        runTest {
+            val body = "<!DOCTYPE html><p>本文</p>"
+            val item = "<item><link>/1</link><content:encoded><![CDATA[$body]]></content:encoded></item>"
+            assertEquals(body, parse("<rss><channel>$item</channel></rss>").entries.single().content)
+        }
+
+    @Test fun acceptsBrowserLinks() =
+        runTest {
+            val urls = listOf("https://my_host.example.com/a", "https://example.com/a b|c")
+            val items = urls.joinToString("") { "<item><link>$it</link></item>" }
+            val result = parse("<rss><channel>$items</channel></rss>").entries
+            assertEquals(listOf(urls.first(), "https://example.com/a%20b%7Cc"), result.map { it.url })
+        }
+
+    @Test fun acceptsNamedZonesAndCompactOffsets() =
+        runTest {
+            val times = listOf("12:10:00 UTC", "12:10:00 UT", "07:10:00 EST", "21:10:00 JST", "21:10:00 +0900")
+            val items =
+                times.joinToString("") {
+                    "<item><link>/1</link><pubDate>Wed, 23 Dec 2026 $it</pubDate></item>"
+                }
+            val entries = parse("<rss><channel>$items</channel></rss>").entries
+            val expected = Instant.parse("2026-12-23T12:10:00Z").toEpochMilli()
+            assertEquals(times.map { expected }, entries.map { it.publishedAt })
+            val json = """{"items":[{"url":"/1","date_published":"2026-12-23T21:10:00+0900"}]}"""
+            assertEquals(expected, parse(json).entries.single().publishedAt)
+        }
+
     @Test fun unknownDateIsNull() = runTest { assertNull(fixture("rss.xml").entries.last().publishedAt) }
 
     @Test(expected = FeedParseException::class)
@@ -97,6 +132,6 @@ class FeedParserTest {
     fun rejectsExternalEntities() =
         runTest {
             val dtd = """<!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/hosts">]>"""
-            parse("$dtd<rss><channel><title>&x;</title></channel></rss>")
+            parse("<?xml version='1.0'?><!-- <rss> -->$dtd<rss><channel><title>&x;</title></channel></rss>")
         }
 }

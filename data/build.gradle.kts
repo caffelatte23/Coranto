@@ -19,6 +19,7 @@ android {
 
 dependencies {
     api(project(":core"))
+    implementation(libs.okhttp)
     implementation(libs.rssparser)
     implementation(libs.jsoup)
     implementation(libs.serialization.json)

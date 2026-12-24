@@ -7,10 +7,11 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Entities
-import java.net.URI
-import java.net.URISyntaxException
 import java.time.DateTimeException
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -45,14 +46,14 @@ class FeedParser {
         try {
             val text = decode(bytes, contentType)
             val feed = if (text.startsWith("{")) jsonFeed(text) else xmlFeed(text)
-            val base = URI.create(baseUrl)
+            val base = baseUrl.toHttpUrl()
             Feed(
                 plain(feed.title),
                 base.resolveHttp(feed.siteUrl),
                 feed.entries.mapNotNull { entry ->
                     val url =
                         if (entry.url.isBlank()) {
-                            base.resolveHttp(entry.id, allowRelative = false)
+                            entry.id.toHttpUrlOrNull()?.toString()
                         } else {
                             base.resolveHttp(entry.url)
                         } ?: return@mapNotNull null
@@ -72,7 +73,7 @@ class FeedParser {
         }
 
     private suspend fun xmlFeed(text: String): Feed {
-        if (text.contains("<!DOCTYPE", ignoreCase = true)) throw FeedParseException()
+        if (internalSubset.containsMatchIn(text)) throw FeedParseException()
         val channel = rss.parse(text)
         return Feed(
             channel.title.orEmpty(),
@@ -120,24 +121,34 @@ private fun JsonObject.string(key: String) = get(key).stringValue()
 
 private fun plain(text: String) = Jsoup.parse(text).text()
 
-private fun URI.resolveHttp(
-    value: String?,
-    allowRelative: Boolean = true,
-): String? {
-    return try {
-        val uri = URI(value?.trim()?.takeIf { it.isNotEmpty() } ?: return null)
-        val resolved = if (allowRelative) resolve(uri) else uri
-        resolved.takeIf { it.scheme?.lowercase() in listOf("http", "https") && !it.host.isNullOrEmpty() }?.toString()
-    } catch (_: URISyntaxException) {
-        null
-    }
+// XML 宣言・処理命令・コメントを飛ばし、外部識別子の引用符内の [ は無視する。
+private val internalSubset =
+    Regex(
+        """(?s)^(?:\s++|<\?.*?\?>|<!--.*?-->)*+<!DOCTYPE\s+(?:[^>"'\[]++|"[^"]*"|'[^']*')*+\[""",
+    )
+
+private val missingHost = Regex("""(?i)^(?:https?:(?!//[^/])|///)""")
+
+private fun HttpUrl.resolveHttp(value: String?): String? {
+    val link = value?.trim()?.takeUnless { it.isEmpty() || missingHost.containsMatchIn(it) } ?: return null
+    return resolve(link)?.toString()
 }
+
+private val zones = mapOf("UTC" to "GMT", "UT" to "GMT", "EST" to "-0500", "JST" to "+0900")
+private val compactOffset = Regex("""([+-]\d\d)(\d\d)$""")
 
 private fun published(value: String?): Long? {
     if (value == null) return null
-    val format = if (' ' in value) DateTimeFormatter.RFC_1123_DATE_TIME else DateTimeFormatter.ISO_OFFSET_DATE_TIME
     return try {
-        ZonedDateTime.parse(value, format).toInstant().toEpochMilli()
+        val date =
+            if (' ' in value) {
+                val zone = value.substringAfterLast(' ')
+                val normalized = zones[zone]?.let { value.replaceAfterLast(' ', it) } ?: value
+                ZonedDateTime.parse(normalized, DateTimeFormatter.RFC_1123_DATE_TIME)
+            } else {
+                ZonedDateTime.parse(compactOffset.replace(value, "$1:$2"), DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            }
+        date.toInstant().toEpochMilli()
     } catch (_: DateTimeException) {
         null
     } catch (_: ArithmeticException) {
