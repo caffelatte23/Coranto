@@ -25,7 +25,7 @@ room {
 
 dependencies {
     api(project(":core"))
-    implementation(libs.okhttp)
+    api(libs.okhttp)
     implementation(libs.rssparser)
     implementation(libs.jsoup)
     implementation(libs.readability4j)
