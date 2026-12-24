@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coranto プロトタイプ</title>
+<meta name="claude:search" content="技術記事を新聞の紙面のように並べるフィードリーダー「Coranto」の、触れるプロトタイプ。記事を開く動き、スワイプでの保存と既読、引いて更新、紙をめくる動き、テーマの切り替えを試せる。色の面と太い見出しのスマホ画面。RSSリーダー、ニュースアプリの試作。">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{background:var(--band);color:var(--ink);font-family:'Schibsted Grotesk','Noto Sans JP',system-ui,sans-serif;line-height:1.5;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+a,button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+a img,a svg{-webkit-user-drag:none}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+#stage{height:100%;display:flex;align-items:center;justify-content:center;gap:56px}
+#app{position:relative;width:100%;height:100%;height:100dvh;background:var(--bg);overflow:hidden;contain:paint}
+#views{position:absolute;inset:0 0 58px}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;visibility:hidden;background:var(--bg)}
+.view.on{visibility:visible}
+.view::-webkit-scrollbar,.rail::-webkit-scrollbar,.page main::-webkit-scrollbar{display:none}
+#nav{position:absolute;left:0;right:0;bottom:0}
+.view .tabs{position:sticky;top:0;z-index:5}
+.rail{overflow-x:auto!important;scrollbar-width:none;scroll-padding-left:16px;scroll-snap-type:x proximity}
+.rail>*{scroll-snap-align:start}
+.rd{font-style:normal}
+.view .card{touch-action:pan-y;will-change:transform}
+.rail .card{touch-action:auto}
+.card:active{filter:brightness(.96)}
+.rib{position:absolute;top:0;right:10px;width:18px;height:26px;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);pointer-events:none}
+.card[data-id=memo] .rib{background:var(--vi)}
+.under{position:absolute;display:flex;align-items:center;padding:0 16px;font-size:14px;font-weight:800;overflow:hidden}
+.page{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;z-index:10}
+.page>main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.page .hero{position:relative;overflow:hidden}
+.shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
+.press{height:0;overflow:hidden;background:var(--band);display:flex;align-items:flex-end}
+.press>div{width:100%;height:96px;padding:18px 16px 14px;display:flex;align-items:center;gap:18px;font-size:14px;font-weight:800}
+.press .ln{width:84px;display:grid;gap:6px}
+.press .ln i{height:10px;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
+.press .ln i:last-child{background:var(--co)}
+.press.run .ln i{animation:ln .7s infinite alternate cubic-bezier(.5,0,.2,1)}
+.press.run .ln i:nth-child(2){animation-delay:.12s}.press.run .ln i:nth-child(3){animation-delay:.24s}
+@keyframes ln{from{transform:scaleX(.15)}to{transform:scaleX(1)}}
+.track{transition:background .2s}.knob{transition:transform .28s cubic-bezier(.3,1.5,.5,1),background .2s}
+#snack{position:absolute;left:12px;right:12px;bottom:70px;z-index:30;background:var(--ink);color:var(--bg);min-height:52px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;transform:translateY(160px);transition:transform .32s cubic-bezier(.05,.7,.1,1)}
+#snack.on{transform:none}#snack span{flex:1}
+#snack button{height:44px;padding:0 14px;border:0;background:transparent;color:var(--co);font-size:14px;font-weight:800}
+#side{display:none;width:330px}
+#side h2{margin:0 0 14px;font-size:30px;line-height:1.25;font-weight:800;letter-spacing:-.02em}
+#side dl{margin:0;border-top:3px solid var(--ink)}#side dt{padding-top:12px;font-weight:800;font-size:16px}#side dd{margin:0;padding:2px 0 12px;font-size:14px;line-height:1.65;color:var(--mut);border-bottom:1px solid var(--hair)}
+@media(min-width:860px) and (min-height:600px){#app{width:390px;height:min(844px,calc(100vh - 32px));box-shadow:0 0 0 10px var(--ink)}#side{display:block}}
+@media(min-width:500px) and (max-width:859px){#app{width:430px}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="app"><div id="views"><div class="view" id="home"></div><div class="view" id="saved"></div><div class="view" id="sources"></div></div><div id="nav"></div><div class="shade"></div><div id="snack" role="status"><span></span><button data-act="undo">元に戻す</button></div></div>
+  <aside id="side"><h2>触って確かめる<br>Coranto の動き</h2><dl>
+    <dt>記事を押す</dt><dd>紙面の上を視線が動き、記事へ近づきます。戻ると紙面から離れて見渡せます。</dd>
+    <dt>記事を左右に動かす</dt><dd>右で保存、左で既読にします。</dd>
+    <dt>一番上で下に引く</dt><dd>新しい記事を刷って、紙面の上に送り出します。</dd>
+    <dt>記事の中で左右に動かす</dt><dd>左で次の記事へめくり、右で元の紙面へ戻ります。</dd>
+    <dt>設定からテーマを選ぶ</dt><dd>押した場所から色が広がります。</dd></dl></aside>
+</div>
+<script src="ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

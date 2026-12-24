@@ -1,0 +1,52 @@
+amends "hk:/Config.pkl"
+
+// shortcut: ステップは Windows の cmd 前提で `gradlew`（gradlew.bat）を呼ぶ。mac/Linux で使うなら ./gradlew に分ける
+
+hooks {
+  // コミットごと: 速いものだけ
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["spotless"] {
+        glob = List("**/*.kt", "**/*.kts", "**/*.md", "**/*.toml", "**/*.pkl", "**/*.yml", "**/*.xml")
+        check = "gradlew spotlessCheck -q"
+        fix = "gradlew spotlessApply -q"
+      }
+      ["detekt"] {
+        glob = List("**/*.kt", "config/detekt.yml")
+        check = "gradlew detekt -q"
+      }
+      ["actionlint"] {
+        glob = List(".github/workflows/*.yml")
+        check = "actionlint {{files}}"
+      }
+      ["merge-conflict"] {
+        check = "hk util check-merge-conflict --assume-in-merge {{files}}"
+      }
+      // 公開リポジトリなので、秘密鍵と大きなファイルを止める。書体だけは大きくてよい
+      ["private-key"] {
+        check = "hk util detect-private-key {{files}}"
+      }
+      ["large-files"] {
+        exclude = List("app/src/main/res/font/*")
+        check = "hk util check-added-large-files {{files}}"
+      }
+    }
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] {
+        check = "hk util check-conventional-commit {{commit_msg_file}}"
+      }
+    }
+  }
+  // push ごと: CI と同じ全チェック。e2e は時間がかかるので `mise run e2e` で別に回す
+  ["pre-push"] {
+    steps {
+      ["gradle-check"] {
+        check = "gradlew check -q"
+      }
+    }
+  }
+}

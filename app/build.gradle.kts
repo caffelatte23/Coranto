@@ -1,0 +1,93 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.kover)
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "io.github.caffelatte23.coranto"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.caffelatte23.coranto"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        minSdk = 29
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    val signingDir = layout.projectDirectory.dir(providers.systemProperty("user.home").get() + "/.coranto")
+    val signing = providers.fileContents(signingDir.file("signing.properties")).asText.orNull
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (signing != null) {
+                val properties = Properties().apply { load(signing.reader()) }
+                signingConfig =
+                    signingConfigs.create("release") {
+                        storeFile = signingDir.file("release.jks").asFile
+                        storePassword = properties.getProperty("storePassword")
+                        keyAlias = properties.getProperty("keyAlias")
+                        keyPassword = properties.getProperty("keyPassword")
+                    }
+            }
+        }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // e2e 用のエミュレータ。Gradle が作って起動し、終わったら止める
+        managedDevices.localDevices.create("pixelApi36") {
+            device = "Pixel 6"
+            apiLevel = 36
+            systemImageSource = "google"
+            testedAbi = "x86_64"
+        }
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    lint {
+        warningsAsErrors = true
+        checkDependencies = true
+    }
+}
+
+dependencies {
+    implementation(project(":data"))
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
+    implementation(libs.activity.compose)
+    implementation(libs.coroutines.android)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.junit4)
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+
+    lintChecks(libs.compose.lint.checks)
+}
+
+// `gradlew check` だけで、e2e のコンパイルと R8 を通したリリース版のビルドまで確かめる
+tasks.named("check") {
+    dependsOn("assembleDebugAndroidTest", "assembleRelease")
+}

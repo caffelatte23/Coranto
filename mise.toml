@@ -1,0 +1,36 @@
+[tools]
+java = "temurin-21.0.13.1+2.0.LTS"
+android-cli = "1.1.17123800"
+gh = "latest"
+hk = "2.16.0"
+actionlint = "1.7.12"
+
+[env]
+ANDROID_HOME = '{{ env.LOCALAPPDATA }}\Android\Sdk'
+_.path = ["{{ config_root }}", "{{ env.ANDROID_HOME }}/platform-tools"]
+
+[tasks.check]
+description = "整形・静的解析・Lint・単体テスト・カバレッジ・リリース版のビルドをすべて回す"
+run = ["gradlew check", "actionlint"]
+
+[tasks.format]
+description = "整形する（Spotless 経由の ktlint）"
+run = "gradlew spotlessApply"
+
+[tasks.e2e]
+description = "Gradle が管理するエミュレータで、主要な操作の流れを検証する"
+run = "gradlew pixelApi36DebugAndroidTest"
+
+[tasks.install]
+description = "接続した端末にデバッグビルドを入れて起動する"
+run = [
+  "gradlew installDebug",
+  "adb shell am start -n io.github.caffelatte23.coranto.debug/io.github.caffelatte23.coranto.MainActivity",
+]
+
+[tasks.release]
+description = "署名したリリース版を接続した端末に上書き導入して起動する"
+run = [
+  "gradlew installRelease",
+  "adb shell am start -n io.github.caffelatte23.coranto/.MainActivity",
+]

@@ -1,0 +1,31 @@
+name: CI
+
+# 普段のチェックは hk（pre-commit / pre-push）でローカルに回す。Actions は PR のときだけ
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # mise.toml の ANDROID_HOME は Windows 用なので、CI ではランナーの SDK と setup-java を使う
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # 整形・detekt・Android Lint・単体テスト・カバレッジ・e2e のコンパイル・リリース版のビルド
+      - run: ./gradlew check
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: '**/build/reports/'
