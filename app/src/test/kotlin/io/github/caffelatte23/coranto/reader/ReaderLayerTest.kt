@@ -116,15 +116,19 @@ class ReaderLayerTest {
             }
         }
         open()
+
+        // 次の記事は DB から後で届くので、題名が変わるまで待つ
+        fun current() = (2..30).map { "記事$it" }.singleOrNull(::titled)
+        var title = "記事一"
         repeat(20) {
             compose.onNodeWithText("次の記事へ").performClick()
-            waitFor { compose.onAllNodesWithText("次の記事へ").fetchSemanticsNodes().isNotEmpty() }
+            waitFor { current().let { it != null && it != title && titled("次の記事へ") } }
+            title = requireNotNull(current())
         }
-        val title = (2..30).map { "記事$it" }.single { titled(it) }
 
         compose.onNodeWithContentDescription("戻る").performClick()
 
-        waitFor { !opened() }
+        waitFor { !opened() && titled(title) }
         compose.onNodeWithText(title).assertIsDisplayed()
     }
 

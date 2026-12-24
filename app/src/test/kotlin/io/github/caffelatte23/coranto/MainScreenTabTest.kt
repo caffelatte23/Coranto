@@ -1,7 +1,9 @@
 package io.github.caffelatte23.coranto
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.isDisplayed
@@ -14,7 +16,6 @@ import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,11 +45,15 @@ class MainScreenTabTest {
         }
 
     /** 画面に出ている記事の題名の、最初の1つ */
-    private fun shown() =
-        (1..40).map { "記事$it。" }.first { title ->
-            val nodes = compose.onAllNodesWithText(title)
-            nodes.fetchSemanticsNodes().isNotEmpty() && nodes[0].isDisplayed()
-        }
+    private fun shown() = (1..40).map { "記事$it。" }.first(::displayed)
+
+    private fun displayed(text: String): Boolean {
+        val nodes = compose.onAllNodesWithText(text)
+        return nodes.fetchSemanticsNodes().isNotEmpty() && nodes[0].isDisplayed()
+    }
+
+    private fun SemanticsNodeInteraction.isSelected() =
+        fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true
 
     private fun top(title: String) = compose.onNodeWithText(title).getUnclippedBoundsInRoot().top
 
@@ -82,12 +87,11 @@ class MainScreenTabTest {
         val before = top(title)
 
         compose.onNodeWithText("新着").performClick()
-        compose.waitForIdle()
 
-        compose.onNodeWithText("Coranto").assertIsDisplayed()
+        // 分野の中身は DB から後で届くので、切り替わるまで待つ
+        waitFor { compose.onNodeWithText("新着").isSelected() && displayed("Coranto") }
         scroll(20)
         compose.onNodeWithText("トップ").performClick()
-        compose.waitForIdle()
-        assertEquals(before, top(title))
+        waitFor { compose.onNodeWithText("トップ").isSelected() && displayed(title) && top(title) == before }
     }
 }
