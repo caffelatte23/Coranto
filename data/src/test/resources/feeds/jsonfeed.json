@@ -1,0 +1,9 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "新聞",
+  "home_page_url": "https://example.com/",
+  "items": [
+    {"id":"one","url":"/posts/1","title":"記事","tags":["Kotlin"],"date_published":"2026-12-23T12:10:00Z","content_html":"<p>本文</p>","image":"/photo"},
+    {"id":"two","url":"/2","content_text":"本文"}
+  ]
+}
