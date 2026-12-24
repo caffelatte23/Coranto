@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.caffelatte23.coranto"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "io.github.caffelatte23.coranto.CorantoTestRunner"
         minSdk = 29
         targetSdk = 37
         versionCode = 1
@@ -31,7 +31,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signing != null) {
                 val properties = Properties().apply { load(signing.reader()) }
                 signingConfig =
@@ -82,6 +82,8 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.jsoup)
+    implementation(libs.serialization.json)
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)

@@ -1,0 +1,38 @@
+package io.github.caffelatte23.coranto.data.sync
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+
+interface SyncHost {
+    val syncRunner: SyncRunner
+}
+
+class SyncWorker(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        (applicationContext as SyncHost).syncRunner.run()
+        return Result.success()
+    }
+}
+
+fun scheduleSync(
+    context: Context,
+    intervalMin: Int,
+    wifiOnly: Boolean,
+) {
+    val network = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+    val request =
+        PeriodicWorkRequestBuilder<SyncWorker>(intervalMin.toLong(), TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
+            .build()
+    WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync", ExistingPeriodicWorkPolicy.UPDATE, request)
+}
