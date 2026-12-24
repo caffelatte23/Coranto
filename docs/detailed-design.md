@@ -104,6 +104,8 @@ ORDER BY MAX(IFNULL(read_at, 0), IFNULL(saved_at, 0)) DESC LIMIT 30;
 DELETE FROM article WHERE saved_at IS NULL AND published_at < :limit;
 DELETE FROM article WHERE saved_at IS NULL
   AND id NOT IN (SELECT article_id FROM article_source);
+-- 今日のまとめも端末の暦で30日前より古いものを消す
+DELETE FROM digest WHERE day < :day;
 ```
 
 一度に読む件数は、トップと分野が30件、新着が200件です。ソースを消しても保存した記事は残り、出典にはURLのホスト名を出します。
@@ -229,6 +231,8 @@ faceColorsには、TallLeft・TallRight・Twoの中で並ぶ記事のidを渡し
 
 SyncRunnerは、全ソースの取得、今日のまとめ、片付けの順に動きます。定期実行は名前「sync」の1本だけで、間隔やWi-Fiの設定を変えたらUPDATEで差し替えます。
 
+引いて更新したときは、全ソースの取得直後に更新中の表示を閉じます。時間のかかる今日のまとめと片付けは、そのまま裏で続けます。
+
 ### 応答ごとの扱い
 
 | 応答 | すること | source.error |
@@ -243,6 +247,7 @@ SyncRunnerは、全ソースの取得、今日のまとめ、片付けの順に�
 
 - 失敗したソースは、次の定期実行でまた試す。Workerは成功で終え、WorkManagerの再試行は使わない。
 - 転送先のURLが別のソースとして登録済みなら、feed_urlは書き換えない。
+- HTTPのフィードと記事も読めるように、Androidのマニフェストで平文通信を許可する（`usesCleartextTraffic="true"`）。
 - 接続は10秒、読み取りは20秒で打ち切る。同時に4件まで。
 - 文字コードは、Content-Type、XML宣言、UTF-8の順に決める。先頭の文字が「{」ならJSON Feedとして読む。
 
@@ -253,7 +258,7 @@ SyncRunnerは、全ソースの取得、今日のまとめ、片付けの順に�
 1. リンクがなければ、httpで始まるguidを使う。それもなければ捨てる。
 1. 公開日時が30日より前なら捨てる。片付けた記事が、また入るのを防ぐため。
 1. 同じソースに同じentry_idがあれば、題名と要約だけを更新して終わる。
-1. 同じurl_keyの記事があれば、article_sourceだけを足して終わる。
+1. 同じurl_keyの記事があれば、article_sourceだけを足して終わる。同じソースの出典がすでにあれば何もしない。1つのフィードに「#」以降だけが違うリンクが並ぶ場合も、出典は1件になる。
 1. どちらもなければ、記事と出典を追加する。通知の候補に入れるのはこのときだけ。
 
 登録して最初の取得では通知しません。過去の記事がまとめて届くためです。日時のないフィードは30日後に同じ記事が入り直すことがありますが、MVPでは受け入れます。
