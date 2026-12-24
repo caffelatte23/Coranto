@@ -11,12 +11,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.ui.Edge
 import io.github.caffelatte23.coranto.ui.awaitSideways
@@ -140,8 +140,10 @@ fun Modifier.sideways(
         val down = awaitFirstDown(requireUnconsumed = false)
         motion.turner.landNow()
         val inside = down.position.x >= Edge.toPx() && down.position.x <= size.width - Edge.toPx()
-        val moved = (if (inside) awaitSideways(down) else null) ?: return@awaitEachGesture
-        if (moved > 0) back(motion, down, moved) else forward(motion, down, moved, onLast)
+        // フレームが遅れると指の動きはまとめて届くので、途中の点もすべて速さに入れる
+        val speed = VelocityTracker().apply { addPointerInputChange(down) }
+        val moved = (if (inside) awaitSideways(down, speed::addPointerInputChange) else null) ?: return@awaitEachGesture
+        if (moved > 0) back(motion, down, moved) else forward(motion, down, moved, speed, onLast)
     }
 }
 
@@ -164,6 +166,7 @@ private suspend fun AwaitPointerEventScope.forward(
     motion: ReaderMotion,
     down: PointerInputChange,
     start: Float,
+    speed: VelocityTracker,
     onLast: () -> Unit,
 ) {
     val top = motion.stack.pages.lastOrNull() as? Page.Article
@@ -171,13 +174,11 @@ private suspend fun AwaitPointerEventScope.forward(
         motion.turner.turn.ahead
             ?.takeIf { it.id == top?.id } ?: return
     var moved = start
-    val speed = VelocityTracker()
     motion.turner.stop()
     motion.turner.turn.under = ahead.next
     val released =
-        follow(down) { delta ->
+        follow(down, speed::addPointerInputChange) { delta ->
             moved += delta
-            speed.addPosition(currentEvent.changes.first().uptimeMillis, Offset(moved, 0f))
             motion.turner.turn.drag(-moved / size.width)
         }
     val flicked = speed.calculateVelocity().x < -FLICK.dp.toPx()

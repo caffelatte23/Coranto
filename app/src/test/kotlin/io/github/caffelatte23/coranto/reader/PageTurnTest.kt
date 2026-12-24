@@ -5,6 +5,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -177,6 +178,54 @@ class PageTurnTest {
         waitFor { titled("ここまでで全部です") || titled("記事一") }
         assertEquals(true, titled("記事二"))
         assertEquals(false, titled("記事一"))
+    }
+
+    /** 画面の幅の2割を、[step] ミリ秒おきの5回で左へ動かして離す */
+    private fun short(step: Long) {
+        compose.onRoot().performTouchInput {
+            down(Offset(width - 40.dp.toPx(), height / 2f))
+            repeat(5) { moveBy(Offset(-width * 0.2f / 5, 0f), step) }
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun flickBelow30PercentTurns() {
+        open("記事一", "記事二")
+
+        short(16)
+
+        waitFor { titled("記事二") && !titled("記事一") }
+    }
+
+    @Test
+    fun slowShortDragComesBack() {
+        open("記事一", "記事二")
+
+        short(SLOW)
+        settle()
+
+        assertStayed()
+    }
+
+    /** 下の紙を組んでいる間は、指の動きがまとめて1つのイベントで届く */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun flickDeliveredInOneEventTurns() {
+        open("記事一", "記事二")
+
+        compose.onRoot().performTouchInput {
+            val start = Offset(width - 40.dp.toPx(), height / 2f)
+
+            fun at(part: Float) = start - Offset(width * 0.2f * part, 0f)
+            down(start)
+            updatePointerTo(0, at(1f))
+            moveWithHistory(listOf(-48L, -32L, -16L), listOf(at(0.25f), at(0.5f), at(0.75f)), 64)
+            up()
+        }
+
+        waitFor { titled("記事二") && !titled("記事一") }
     }
 
     @Test

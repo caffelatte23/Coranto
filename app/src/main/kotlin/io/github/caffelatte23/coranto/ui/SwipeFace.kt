@@ -224,11 +224,15 @@ private fun DrawScope.drawLabel(
 }
 
 /** 横に動かすと決まるまで待つ。縦が先なら null。決まれば、そこまでの横の動きを返す */
-internal suspend fun AwaitPointerEventScope.awaitSideways(down: PointerInputChange): Float? {
+internal suspend fun AwaitPointerEventScope.awaitSideways(
+    down: PointerInputChange,
+    seen: (PointerInputChange) -> Unit = {},
+): Float? {
     var total = Offset.Zero
     var change: PointerInputChange?
     do {
         change = awaitPointerEvent().changes.firstOrNull { it.id == down.id && it.pressed && !it.isConsumed }
+        change?.let(seen)
         total += change?.positionChange() ?: Offset.Zero
     } while (change != null && total.getDistance() <= viewConfiguration.touchSlop)
     if (change == null || abs(total.x) <= abs(total.y)) return null
@@ -239,11 +243,13 @@ internal suspend fun AwaitPointerEventScope.awaitSideways(down: PointerInputChan
 /** 指を離すまで追う。取り消されたら false */
 internal suspend fun AwaitPointerEventScope.follow(
     down: PointerInputChange,
+    seen: (PointerInputChange) -> Unit = {},
     onMove: (Float) -> Unit,
 ): Boolean {
     while (true) {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
         if (change == null || change.isConsumed) return false
+        seen(change)
         onMove(change.positionChange().x)
         val released = !change.pressed
         change.consume()
