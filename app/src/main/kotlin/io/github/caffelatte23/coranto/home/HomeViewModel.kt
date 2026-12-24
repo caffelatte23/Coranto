@@ -215,3 +215,10 @@ private fun build(
         is HomeTab.ByTopic -> frontPage(items) - Block.Shelf
     }
 }
+
+/** 記事の「次」の順。棚から開いたら棚の中、ほかは紙面の上から下 */
+fun HomeState.order(id: Long): List<Long> {
+    val shelved = shelf.map { it.id }
+    val page = (arrived + blocks).flatMap { it.items }.map { it.id }
+    return if (id in shelved) shelved else page
+}

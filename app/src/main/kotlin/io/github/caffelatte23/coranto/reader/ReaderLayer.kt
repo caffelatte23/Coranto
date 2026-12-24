@@ -2,7 +2,7 @@ package io.github.caffelatte23.coranto.reader
 
 import android.content.Context
 import android.content.Intent
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,31 +30,47 @@ import io.github.caffelatte23.coranto.core.urlKey
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.SnackState
+import kotlin.coroutines.cancellation.CancellationException
 
 /** 紙面の上に重ねる記事の層。開いているページがあるときだけ置く */
 @Composable
 fun ReaderLayer(
-    stack: ReaderStack,
+    motion: ReaderMotion,
     container: Container,
     snack: SnackState,
     modifier: Modifier = Modifier,
 ) {
     // まとめのページは Task 24
-    val page = stack.pages.lastOrNull() as? Page.Article ?: return
-    BackHandler { stack.close() }
+    val page = motion.stack.pages.lastOrNull() as? Page.Article ?: return
+    PredictiveBackHandler { events ->
+        var held = false
+        try {
+            events.collect {
+                if (!held) motion.hold()
+                held = true
+                motion.drag(it.progress)
+            }
+            motion.close()
+        } catch (cancelled: CancellationException) {
+            motion.settle()
+            throw cancelled
+        }
+    }
     val holder = rememberSaveableStateHolder()
     val platform = LocalUriHandler.current
     val links = remember(platform) { webOnly(platform) }
     CompositionLocalProvider(LocalUriHandler provides links) {
-        // 下の紙面に触れないようにする
+        // 下の紙面に触れないようにする。閉じている途中は、次の操作を受ける
+        val block = if (motion.closing) Modifier else Modifier.pointerInput(Unit) {}.dragBack(motion)
         Box(
             modifier
                 .fillMaxSize()
+                .then(with(motion.gaze) { Modifier.article() })
                 .background(CorantoTheme.colors.bg)
-                .pointerInput(Unit) {}
+                .then(block)
                 .safeDrawingPadding(),
         ) {
-            holder.SaveableStateProvider(page.id) { ArticleRoute(page, stack, container, snack) }
+            holder.SaveableStateProvider(page.id) { ArticleRoute(page, motion, container, snack) }
         }
     }
 }
@@ -88,7 +104,7 @@ private fun rememberPageOwner(): ViewModelStoreOwner {
 @Composable
 private fun ArticleRoute(
     page: Page.Article,
-    stack: ReaderStack,
+    motion: ReaderMotion,
     container: Container,
     snack: SnackState,
     model: ArticleViewModel =
@@ -105,14 +121,14 @@ private fun ArticleRoute(
         ArticleState.Loading -> {}
 
         ArticleState.Missing -> {
-            LaunchedEffect(stack) { stack.close() }
+            LaunchedEffect(motion) { motion.close() }
         }
 
         is ArticleState.Ready -> {
             ArticlePage(
                 current,
                 PageActions(
-                    onBack = stack::close,
+                    onBack = motion::close,
                     onShare = { context.share(current.article) },
                     onSave = { on ->
                         model.save(on)
@@ -122,14 +138,14 @@ private fun ArticleRoute(
                     onNext = {
                         model.next(page.order) { next ->
                             if (next != null) {
-                                stack.replaceTop(page.copy(id = next))
+                                motion.stack.replaceTop(page.copy(id = next))
                             } else {
                                 snack.show(end)
-                                stack.close()
+                                motion.close()
                             }
                         }
                     },
-                    onOpen = { stack.replaceTop(page.copy(id = it)) },
+                    onOpen = { motion.stack.replaceTop(page.copy(id = it)) },
                 ),
             )
         }

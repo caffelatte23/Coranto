@@ -73,7 +73,11 @@ class ArticlePageTest {
     private fun show(vararg ids: Long): ReaderStack {
         val stack = ReaderStack()
         stack.open(Page.Article(ids.first(), ids.toList()))
-        compose.setContent { CorantoTheme(ThemeName.Std) { ReaderLayer(stack, container, snack) } }
+        compose.setContent {
+            CorantoTheme(
+                ThemeName.Std,
+            ) { ReaderLayer(rememberReaderMotion(stack), container, snack) }
+        }
         return stack
     }
 
@@ -102,7 +106,7 @@ class ArticlePageTest {
 
         compose.onNodeWithContentDescription("戻る").performClick()
 
-        assertEquals(emptyList<Page>(), stack.pages)
+        await { stack.pages.isEmpty() }
         assertNull(readAt(id))
     }
 
@@ -178,7 +182,7 @@ class ArticlePageTest {
                 rememberSaveable(saver = ReaderStack.Saver) {
                     ReaderStack().apply { open(Page.Article(id, listOf(id))) }
                 }
-            CorantoTheme(ThemeName.Std) { ReaderLayer(stack, container, snack) }
+            CorantoTheme(ThemeName.Std) { ReaderLayer(rememberReaderMotion(stack), container, snack) }
         }
         awaitText("段落1 ")
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)

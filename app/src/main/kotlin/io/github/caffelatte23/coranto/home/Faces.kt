@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import io.github.caffelatte23.coranto.data.db.ArticleCard
+import io.github.caffelatte23.coranto.reader.anchor
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 
 /** 紙面の1つの面。面全体が1つの押せる要素になる。[color] は画像の下と、画像がないときの地の色 */
@@ -60,6 +61,7 @@ fun Face(
     // note があるのは棚と保存一覧。時刻の代わりに出し、保存の印は付けない
     val face =
         modifier
+            .anchor(card.id)
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)
             .savedMark(card.savedAt != null && note == null)
@@ -203,6 +205,7 @@ fun FreshRow(
 ) {
     Column(
         modifier
+            .anchor(card.id)
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)

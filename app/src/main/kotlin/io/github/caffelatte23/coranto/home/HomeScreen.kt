@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
@@ -59,6 +60,7 @@ import io.github.caffelatte23.coranto.core.Item
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.core.faceColors
 import io.github.caffelatte23.coranto.core.items
+import io.github.caffelatte23.coranto.reader.revealing
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
@@ -121,13 +123,20 @@ fun HomeScreen(
     if (state.tabs.isEmpty()) return
     val holder = rememberSaveableStateHolder()
     val tabScroll = rememberScrollState()
+    val list = rememberLazyListState()
     val press = rememberPress(state.refreshing, onRefresh)
     val entrance = rememberEntrance(state.blocks.isNotEmpty())
     val order = state.blocks.flatMap { it.items }.map { it.id }
     val side = if (rememberForward(state)) SIDE else -SIDE
     val moved = Modifier.settle(state.tab.key, x = side)
     holder.SaveableStateProvider(state.tab.key) {
-        LazyColumn(modifier.fillMaxSize().nestedScroll(press), contentPadding = PaddingValues(bottom = 28.dp)) {
+        // ロゴ・分野・刷る帯・届いた記事・余白の次から、紙面が並ぶ
+        val faces =
+            modifier.fillMaxSize().nestedScroll(press).revealing(list) { id ->
+                val index = state.blocks.indexOfFirst { block -> block.items.any { it.id == id } }
+                if (index < 0) index else index + HEADER
+            }
+        LazyColumn(faces, list, PaddingValues(bottom = 28.dp)) {
             item { Logo(onSettings, onRefresh) }
             stickyHeader { Tabs(state.tabs, state.tab, onSelect, tabScroll) }
             item { PressPanel(press, state.refreshing) }
@@ -360,6 +369,7 @@ private fun Empty() {
 }
 
 private const val SIDE = 16
+private const val HEADER = 5
 
 private fun Modifier.nudged(swipes: Swipes) =
     offset {

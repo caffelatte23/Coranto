@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,10 +47,14 @@ import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.home.Home
 import io.github.caffelatte23.coranto.home.HomeRefresh
 import io.github.caffelatte23.coranto.home.HomeViewModel
+import io.github.caffelatte23.coranto.home.order
 import io.github.caffelatte23.coranto.home.settle
 import io.github.caffelatte23.coranto.reader.Page
 import io.github.caffelatte23.coranto.reader.ReaderLayer
 import io.github.caffelatte23.coranto.reader.ReaderStack
+import io.github.caffelatte23.coranto.reader.lowered
+import io.github.caffelatte23.coranto.reader.paper
+import io.github.caffelatte23.coranto.reader.rememberReaderMotion
 import io.github.caffelatte23.coranto.saved.SavedScreen
 import io.github.caffelatte23.coranto.saved.SavedViewModel
 import io.github.caffelatte23.coranto.sources.SourceActions
@@ -81,6 +87,7 @@ fun MainScreen(
     val holder = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val stack = rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() }
+    val motion = rememberReaderMotion(stack)
     val reading = stack.pages.isNotEmpty()
     val snack = remember { SnackState() }
     val swipes = remember(container, snack) { Swipes(container.actions, snack, FlyState()) }
@@ -93,11 +100,17 @@ fun MainScreen(
 
     FirstFetch(container, reading, home::rebuild)
 
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().onSizeChanged { motion.gaze.screen = it.toSize() }) {
         // 記事の下に隠れた紙面は、読み上げない
-        val hidden = if (reading) Modifier.clearAndSetSemantics {} else Modifier
+        val hidden = if (reading && !motion.closing) Modifier.clearAndSetSemantics {} else Modifier
         Column(hidden.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth().settle(tab, y = 6)) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .paper(motion)
+                    .settle(tab, y = 6),
+            ) {
                 holder.SaveableStateProvider(tab) {
                     when (tab) {
                         MainTab.Home -> {
@@ -113,18 +126,12 @@ fun MainScreen(
                                 swipes = swipes,
                                 onRefresh = home::refresh,
                                 onShowAll = showSaved,
-                                onOpen = { id ->
-                                    val shelf = state.shelf.map { it.id }
-                                    // 紙面の上から下の順
-                                    val page = (state.arrived + state.blocks).flatMap { it.items }.map { it.id }
-                                    val order = if (id in shelf) shelf else page
-                                    stack.open(Page.Article(id, order))
-                                },
+                                onOpen = { motion.open(Page.Article(it, state.order(it))) },
                             )
                         }
 
                         MainTab.Saved -> {
-                            SavedRoute(container, swipes, onOpen = { id, order -> stack.open(Page.Article(id, order)) })
+                            SavedRoute(container, swipes, motion::open)
                         }
 
                         MainTab.Sources -> {
@@ -133,10 +140,10 @@ fun MainScreen(
                     }
                 }
             }
-            BottomNav(tab, swipes.fly, onSelect = { tab = it })
+            BottomNav(tab, swipes.fly, onSelect = { tab = it }, Modifier.lowered(motion))
         }
         FlyToSaved(swipes.fly)
-        if (reading) ReaderLayer(stack, container, snack)
+        if (reading) ReaderLayer(motion, container, snack)
         BottomSnack(snack, reading, Modifier.align(Alignment.BottomCenter))
     }
 }
