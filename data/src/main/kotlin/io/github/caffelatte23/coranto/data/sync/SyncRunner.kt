@@ -9,6 +9,7 @@ import io.github.caffelatte23.coranto.data.body.plainText
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleSource
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.digest.DigestMaker
 import io.github.caffelatte23.coranto.data.feed.FeedClient
@@ -33,6 +34,7 @@ import java.util.concurrent.TimeUnit
 data class SyncResult(
     val newIds: List<Long>,
     val notifyIds: List<Long>,
+    val digest: Digest? = null,
 )
 
 private val empty = SyncResult(emptyList(), emptyList())
@@ -69,14 +71,16 @@ class SyncRunner(
         onFetched(result)
         val now = clock()
         val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
-        runCatching { digestMaker?.makeIfDue(local) }.onFailure {
-            if (it is CancellationException || it is Error) throw it
-        }
+        val digest =
+            runCatching { digestMaker?.makeIfDue(local) }
+                .onFailure {
+                    if (it is CancellationException || it is Error) throw it
+                }.getOrNull()
         mutex.withLock {
             articles.deleteOld(now - retention)
             db.digestDao().deleteBefore(local.toLocalDate().minusDays(DAYS).toString())
         }
-        return result
+        return result.copy(digest = digest)
     }
 
     suspend fun runOne(sourceId: Long): SyncResult =

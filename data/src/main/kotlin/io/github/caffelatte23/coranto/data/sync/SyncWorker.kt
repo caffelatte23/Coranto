@@ -8,10 +8,16 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.github.caffelatte23.coranto.data.db.Digest
 import java.util.concurrent.TimeUnit
 
 interface SyncHost {
     val syncRunner: SyncRunner
+
+    suspend fun onSynced(
+        result: SyncResult,
+        digest: Digest?,
+    )
 }
 
 class SyncWorker(
@@ -19,7 +25,9 @@ class SyncWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        (applicationContext as SyncHost).syncRunner.run()
+        val host = applicationContext as SyncHost
+        val result = host.syncRunner.run()
+        host.onSynced(result, result.digest)
         return Result.success()
     }
 }

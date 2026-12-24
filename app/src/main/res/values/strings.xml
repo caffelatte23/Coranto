@@ -133,4 +133,16 @@
     <string name="ai_check_key">APIキーを確かめてください</string>
     <string name="ai_check_billing">Claudeの支払いか上限を確かめてください</string>
     <string name="ai_check_limit">まとめを作れませんでした。Claudeの利用上限も確かめてください</string>
+    <string name="claude_talk">Claudeで話す</string>
+    <string name="claude_text">この記事について話したい。\n%1$s\n%2$s</string>
+    <string name="notice_channel">新着と今日のまとめ</string>
+    <string name="notice_many">%1$d件届きました</string>
+    <string name="notice_label">通知</string>
+    <string name="notice_digest">今日のまとめだけ</string>
+    <string name="notice_all">すべて</string>
+    <string name="notice_none">なし</string>
+    <string name="notice_reason">今日のまとめや、通知をオンにしたソースの新着をお知らせするために、通知の許可が必要です。</string>
+    <string name="notice_allow">通知を許可する</string>
+    <string name="notice_later">今はしない</string>
+    <string name="notice_settings">端末の通知設定を開く</string>
 </resources>

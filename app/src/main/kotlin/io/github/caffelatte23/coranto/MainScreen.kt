@@ -82,19 +82,21 @@ fun MainScreen(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     home: HomeViewModel = homeViewModel(container),
+    tap: Incoming.Tap? = null,
+    onConsume: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     val holder = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val stack = rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() }
-    val motion = rememberReaderMotion(stack)
-    val reading = stack.pages.isNotEmpty()
+    val motion = rememberReaderMotion(rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() })
+    OpenNotice(tap, container, motion, onConsume) { tab = MainTab.Home }
+    val reading = motion.stack.pages.isNotEmpty()
     val snack = remember { SnackState() }
     val swipes = remember(container, snack) { Swipes(container.actions, snack, FlyState()) }
     // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
     LifecycleStartEffect(Unit) {
         now = System.currentTimeMillis()
-        home.onStart(now, stack.pages.isNotEmpty())
+        home.onStart(now, motion.stack.pages.isNotEmpty())
         onStopOrDispose { home.onStop(System.currentTimeMillis()) }
     }
 
