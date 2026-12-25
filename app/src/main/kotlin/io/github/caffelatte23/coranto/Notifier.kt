@@ -127,7 +127,7 @@ class Notifier(
         val notification =
             Notification
                 .Builder(context, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setContentIntent(tap)
