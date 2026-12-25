@@ -71,11 +71,10 @@ import io.github.caffelatte23.coranto.ui.Swipes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// 選択中の印の幅。項目の 30%〜70%
-
 /** 記事のボタンの文字の行の高さ（文字の大きさに対する割合） */
 private const val LINE = 1.42f
 
+// 選択中の印の幅。項目の 30%〜70%
 private const val BAR = 0.4f
 
 private const val WAIT = 700L
