@@ -34,13 +34,21 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signing != null) {
                 val properties = Properties().apply { load(signing.reader()) }
-                signingConfig =
-                    signingConfigs.create("release") {
-                        storeFile = signingDir.file("release.jks").asFile
-                        storePassword = properties.getProperty("storePassword")
-                        keyAlias = properties.getProperty("keyAlias")
-                        keyPassword = properties.getProperty("keyPassword")
+                // `op run` は op:// の参照を解決し、同じ名前の環境変数で渡す
+                val values =
+                    listOf("storePassword", "keyAlias", "keyPassword").associateWith {
+                        providers.environmentVariable(it).orNull ?: properties.getProperty(it)
                     }
+                // 参照のままなら署名しない。`op run` を通さない check でもリリース版をビルドできる
+                if (values.values.none { it.orEmpty().startsWith("op://") }) {
+                    signingConfig =
+                        signingConfigs.create("release") {
+                            storeFile = signingDir.file("release.jks").asFile
+                            storePassword = values["storePassword"]
+                            keyAlias = values["keyAlias"]
+                            keyPassword = values["keyPassword"]
+                        }
+                }
             }
         }
     }
