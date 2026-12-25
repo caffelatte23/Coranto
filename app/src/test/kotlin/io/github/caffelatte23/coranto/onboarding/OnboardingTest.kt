@@ -17,6 +17,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.CorantoApplication
+import io.github.caffelatte23.coranto.FirstFetch
 import io.github.caffelatte23.coranto.MainActivity
 import io.github.caffelatte23.coranto.MainScreen
 import io.github.caffelatte23.coranto.OnboardedRule
@@ -79,7 +80,7 @@ class OnboardingViewModelTest {
     fun close() = models.close(db, scope)
 
     private fun model(begin: suspend (Settings) -> Unit = { begun.complete(it) }) =
-        models.track(OnboardingViewModel(db.sourceDao(), store, scope, begin))
+        models.track(OnboardingViewModel(db.sourceDao(), store, scope, begin = begin))
 
     private fun <T> await(value: CompletableDeferred<T>) = runBlocking { withTimeout(30_000) { value.await() } }
 
@@ -205,6 +206,18 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun emptyMessageWaitsForTheFirstFetch() {
+        container.firstFetch.value = FirstFetch.Running
+        main()
+        waitFor("刷っています")
+        assertEquals(false, has("まだ記事がありません"))
+
+        container.firstFetch.value = FirstFetch.Finished
+        waitFor("まだ記事がありません")
+        assertEquals(false, has("刷っています"))
+    }
+
+    @Test
     fun firstPageIsRebuiltOnceAfterTheFirstFetch() {
         add(1)
         main()
@@ -213,10 +226,10 @@ class OnboardingScreenTest {
         compose.waitForIdle()
         assertEquals(false, has("記事2"))
 
-        container.firstFetched.value = true
+        container.firstFetch.value = FirstFetch.Finished
 
         waitFor("記事2")
-        assertEquals(false, container.firstFetched.value)
+        assertEquals(FirstFetch.Idle, container.firstFetch.value)
     }
 
     @Test
@@ -227,10 +240,10 @@ class OnboardingScreenTest {
         compose.onNodeWithText("記事1").performClick()
         compose.waitForIdle()
 
-        container.firstFetched.value = true
+        container.firstFetch.value = FirstFetch.Finished
         compose.waitForIdle()
 
-        assertEquals(true, container.firstFetched.value)
+        assertEquals(FirstFetch.Finished, container.firstFetch.value)
     }
 
     @Test

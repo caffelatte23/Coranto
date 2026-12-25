@@ -38,6 +38,7 @@ class OnboardingViewModel(
     private val sources: SourceDao,
     private val store: SettingStore,
     private val scope: CoroutineScope,
+    private val onStarting: () -> Unit = {},
     private val begin: suspend (Settings) -> Unit,
 ) : ViewModel() {
     private val mutableTopics = MutableStateFlow(setOf(Topic.Android, Topic.Web, Topic.Ai))
@@ -83,6 +84,7 @@ class OnboardingViewModel(
     }
 
     private suspend fun finish(chosen: Set<Topic>) {
+        onStarting()
         store.update { it.copy(topics = onboardingTopics.filter(chosen::contains), onboarded = true) }
         begin(store.settings.first())
     }

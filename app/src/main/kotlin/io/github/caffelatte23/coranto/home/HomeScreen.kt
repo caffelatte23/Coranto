@@ -157,7 +157,7 @@ fun HomeScreen(
                     BlockView(it, state, onOpen, now, swipes)
                 }
             }
-            if (state.blocks.isEmpty()) item { Empty() }
+            if (state.blocks.isEmpty()) item { Empty(state.firstFetching) }
             itemsIndexed(state.blocks) { index, block ->
                 // 棚は地の色を画面の端まで敷く
                 if (block == Block.Shelf && state.shelf.isNotEmpty()) {
@@ -366,9 +366,9 @@ private fun Tabs(
 }
 
 @Composable
-private fun Empty() {
+private fun Empty(fetching: Boolean) {
     BasicText(
-        stringResource(R.string.home_empty),
+        stringResource(if (fetching) R.string.press_printing else R.string.home_empty),
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 72.dp),
         CorantoTheme.type.section.copy(color = CorantoTheme.colors.ink, textAlign = TextAlign.Center),
     )

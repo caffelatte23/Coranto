@@ -54,6 +54,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.caffelatte23.coranto.Container
+import io.github.caffelatte23.coranto.FirstFetch
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.data.sync.scheduleSync
@@ -100,10 +101,15 @@ fun OnboardingRoute(
     model: OnboardingViewModel =
         viewModel {
             val app = checkNotNull(this[APPLICATION_KEY])
-            OnboardingViewModel(container.db.sourceDao(), container.settingStore, container.scope) { settings ->
+            OnboardingViewModel(
+                container.db.sourceDao(),
+                container.settingStore,
+                container.scope,
+                onStarting = { container.firstFetch.value = FirstFetch.Running },
+            ) { settings ->
                 scheduleSync(app, settings.intervalMin, settings.wifiOnly)
                 container.showHint.value = true
-                container.syncRunner.run(onFetched = { container.firstFetched.value = true })
+                container.syncRunner.run(onFetched = { container.firstFetch.value = FirstFetch.Finished })
             }
         },
 ) {
