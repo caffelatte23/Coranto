@@ -23,6 +23,7 @@ Android 10 以上。1.0.0 はまだリリースしていない。
 2. 署名の鍵を `~/.coranto/release.jks` に作る。例：
 
    ```sh
+   mkdir ~/.coranto
    keytool -genkeypair -v -keystore ~/.coranto/release.jks -alias coranto -keyalg RSA -keysize 2048 -validity 10000
    ```
 
