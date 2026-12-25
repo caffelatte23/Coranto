@@ -2,6 +2,7 @@ package io.github.caffelatte23.coranto.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -61,6 +64,9 @@ private val Limit = 110.dp
 
 /** これを超えて動かした分は、ゆっくり付いてくる */
 private const val DRAG = 0.3f
+private const val VANISH = 200
+private const val EXIT = 0.6f
+private val fade = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 private const val BACK = 380
 private val spring = CubicBezierEasing(0.25f, 1.45f, 0.45f, 1f)
 
@@ -76,6 +82,7 @@ fun swipeLimit(width: Dp): Dp = min(width * SHARE, Limit)
 data class SwipeAction(
     val label: String,
     val flies: Boolean = false,
+    val vanishes: Boolean = false,
     val run: suspend () -> Unit,
 )
 
@@ -88,26 +95,46 @@ private class SwipeState(
     val layer: GraphicsLayer,
 ) {
     val offset = Animatable(0f)
+    var gone by mutableFloatStateOf(0f)
     var placed: LayoutCoordinates? = null
 
-    fun run(action: SwipeAction) {
+    private var leaving = false
+
+    fun run(
+        action: SwipeAction,
+        swipe: Boolean = false,
+    ) {
+        if (leaving) return
+        leaving = swipe && action.vanishes
         scope.launch {
             val bounds = placed?.takeIf { it.isAttached }?.boundsInRoot()
             if (action.flies && fly != null && bounds != null) fly.launch(layer.toImageBitmap(), bounds)
-            action.run()
+            try {
+                if (leaving) {
+                    animate(0f, 1f, animationSpec = tween(VANISH, easing = fade)) { value, _ -> gone = value }
+                }
+            } finally {
+                // 途中でタブを離れても、確定した操作は反映する。
+                action.run()
+            }
         }
     }
 
     fun follow(to: Float) {
+        if (leaving) return
         scope.launch { offset.snapTo(to) }
     }
 
-    /** 離した位置が越えていれば、その向きの操作をする。面は戻す */
+    /** 一覧に残る面だけ、離した位置から元に戻す */
     fun release(
         moved: Float,
         limit: Float,
     ) {
-        if (abs(moved) >= limit) (if (moved > 0) right else left).value?.let(::run)
+        if (abs(moved) >= limit) {
+            val action = (if (moved > 0) right else left).value
+            if (action != null) run(action, swipe = true)
+            if (action?.vanishes == true) return
+        }
         scope.launch { offset.animateTo(0f, tween(BACK, easing = spring)) }
     }
 }
@@ -147,7 +174,7 @@ private fun Modifier.ground(
 ) = drawWithContent {
     val at = state.offset.value
     val action = (if (at > 0) state.right else state.left).value
-    if (at != 0f && action != null) {
+    if (state.gone == 0f && at != 0f && action != null) {
         val hit = abs(at) >= swipeLimit(size.width.toDp()).toPx()
         val filled = if (at > 0) colors.co else colors.ink
         val ink = if (at > 0) colors.tx else colors.bg
@@ -201,6 +228,8 @@ fun SwipeFace(
                 .semantics { if (actions.isNotEmpty()) customActions = actions }
                 .offset { IntOffset(state.offset.value.roundToInt(), 0) }
                 .drawWithContent {
+                    layer.alpha = 1f - state.gone
+                    layer.translationX = (-size.width * EXIT - state.offset.value) * state.gone
                     layer.record { this@drawWithContent.drawContent() }
                     drawLayer(layer)
                 }

@@ -42,20 +42,22 @@ class MainScreenSwipeTest {
     private val container = (RuntimeEnvironment.getApplication() as CorantoApplication).container
     private val articles = container.db.articleDao()
 
-    private fun insert(savedAt: Long? = null) =
-        runBlocking {
-            articles.insert(
-                Article(
-                    urlKey = "1",
-                    url = "https://example.com/1",
-                    title = "記事",
-                    // 引いて更新の片付けで消えない、最近の日時
-                    publishedAt = System.currentTimeMillis() - HOUR,
-                    fetchedAt = System.currentTimeMillis() - HOUR,
-                    savedAt = savedAt,
-                ),
-            )
-        }
+    private fun insert(
+        savedAt: Long? = null,
+        title: String = "記事",
+    ) = runBlocking {
+        articles.insert(
+            Article(
+                urlKey = title,
+                url = "https://example.com/$title",
+                title = title,
+                // 引いて更新の片付けで消えない、最近の日時
+                publishedAt = System.currentTimeMillis() - HOUR,
+                fetchedAt = System.currentTimeMillis() - HOUR,
+                savedAt = savedAt,
+            ),
+        )
+    }
 
     private fun stored(id: Long) = runBlocking { articles.cardsById(listOf(id)).single() }
 
@@ -114,19 +116,32 @@ class MainScreenSwipeTest {
 
     @Test
     fun swipingOnTheSavedListFinishesAndRemoves() {
+        insert(savedAt = 0, title = "下の記事")
         val id = insert(savedAt = 1)
         show()
         compose.onNodeWithText("あとで読む").performClick()
-        waitFor { titled("記事") }
+        waitFor { titled("記事") && titled("下の記事") }
+        val below = compose.onNodeWithText("下の記事")
+        val before = below.fetchSemanticsNode().positionInRoot.y
 
+        compose.mainClock.autoAdvance = false
         swipe(150f)
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(null, stored(id).readAt)
+        assertEquals(before, below.fetchSemanticsNode().positionInRoot.y)
+        compose.mainClock.autoAdvance = true
 
-        waitFor { stored(id).readAt != null }
+        waitFor { stored(id).readAt != null && !titled("記事") }
+        assertEquals(true, below.fetchSemanticsNode().positionInRoot.y < before)
         assertEquals(false, opened())
         compose.onNodeWithText("読んだ").performClick()
         waitFor { titled("記事") }
+        compose.mainClock.autoAdvance = false
         swipe(-150f)
-        waitFor { stored(id).savedAt == null }
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(1L, stored(id).savedAt)
+        compose.mainClock.autoAdvance = true
+        waitFor { stored(id).savedAt == null && !titled("記事") }
     }
 
     // ソースがないので、通信はしない

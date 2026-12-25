@@ -3,6 +3,7 @@ package io.github.caffelatte23.coranto
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.captureToImage
@@ -12,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
@@ -71,6 +74,38 @@ class MotionScaleTest {
             Thread.sleep(25)
             compose.waitForIdle()
         }
+
+    @Test
+    fun savedSwipeDoesNotWaitForAnimation() {
+        val dao = container.db.articleDao()
+        val id =
+            runBlocking {
+                dao.insert(
+                    Article(
+                        urlKey = "saved",
+                        url = "test:saved",
+                        title = "保存した記事",
+                        publishedAt = 1,
+                        fetchedAt = 1,
+                        savedAt = 1,
+                    ),
+                )
+            }
+        compose.setContent {
+            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+        }
+        compose.onNodeWithText("あとで読む").performClick()
+        waitFor("保存した記事")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("保存した記事").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-15.dp.toPx(), 0f)) }
+            up()
+        }
+        repeat(SOON) { compose.mainClock.advanceTimeByFrame() }
+        load()
+        assertEquals(null, runBlocking { dao.cardsById(listOf(id)).single().savedAt })
+    }
 
     @Test
     fun readerMovesWithoutAnimation() {

@@ -3,6 +3,7 @@ package io.github.caffelatte23.coranto.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.caffelatte23.coranto.ArticleActions
@@ -34,8 +35,9 @@ class Swipes(
         label: String,
         done: String,
         flies: Boolean = false,
+        vanishes: Boolean = false,
         change: suspend ArticleActions.() -> Undo,
-    ) = SwipeAction(label, flies) {
+    ) = SwipeAction(label, flies, vanishes) {
         withContext(NonCancellable) { snack.show(done, actions.change()) }
     }
 }
@@ -75,10 +77,12 @@ fun SavedSwipe(
     val doneMoved = stringResource(R.string.snack_done)
     val remove = stringResource(R.string.swipe_remove)
     val removed = stringResource(R.string.snack_removed)
-    SwipeFace(
-        right = swipes?.action(done, doneMoved) { finish(card.id) },
-        left = swipes?.action(remove, removed) { remove(card.id) },
-        modifier = modifier,
-        content = content,
-    )
+    key(card.id) {
+        SwipeFace(
+            right = swipes?.action(done, doneMoved, vanishes = card.readAt == null) { finish(card.id) },
+            left = swipes?.action(remove, removed, vanishes = true) { remove(card.id) },
+            modifier = modifier,
+            content = content,
+        )
+    }
 }
