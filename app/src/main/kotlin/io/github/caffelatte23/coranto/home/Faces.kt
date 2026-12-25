@@ -58,13 +58,12 @@ fun Face(
                 )
             }
         }
-    // note があるのは棚と保存一覧。時刻の代わりに出し、保存の印は付けない
     val face =
         modifier
             .anchor(card.id)
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)
-            .savedMark(card.savedAt != null && note == null)
+            .savedMark(marked(card, note))
 
     when (shape) {
         FaceShape.Hero -> HeroFace(card, color, image, now, face, note)
@@ -119,7 +118,8 @@ private fun TallFace(
         image?.invoke(Modifier.fillMaxWidth().height(104.dp))
         val top = if (image == null) 12.dp else 0.dp
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = top, bottom = 12.dp)) {
-            Title(card, CorantoTheme.type.tall.copy(color = tx), Modifier.padding(bottom = 6.dp))
+            val beside = Modifier.besideMark(image == null && marked(card, note), 12.dp)
+            Title(card, CorantoTheme.type.tall.copy(color = tx), beside.padding(bottom = 6.dp))
             Meta(card, now, tx, note)
         }
     }
@@ -134,7 +134,8 @@ private fun SmallFace(
 ) {
     val tx = CorantoTheme.colors.tx
     Column(modifier.padding(horizontal = 12.dp, vertical = 11.dp)) {
-        Title(card, CorantoTheme.type.tile.copy(color = tx), Modifier.padding(bottom = 6.dp))
+        val beside = Modifier.besideMark(marked(card, note), 12.dp)
+        Title(card, CorantoTheme.type.tile.copy(color = tx), beside.padding(bottom = 6.dp))
         Meta(card, now, tx, note)
     }
 }
@@ -157,7 +158,8 @@ private fun WideFace(
         image?.invoke(Modifier.size(112.dp, 76.dp))
         Column(Modifier.weight(1f)) {
             val ink = if (onColor) colors.tx else colors.ink
-            Title(card, CorantoTheme.type.tile.copy(color = ink), Modifier.padding(bottom = 4.dp))
+            val beside = Modifier.besideMark(marked(card, note), if (onColor) 12.dp else 0.dp)
+            Title(card, CorantoTheme.type.tile.copy(color = ink), beside.padding(bottom = 4.dp))
             Meta(card, now, if (onColor) colors.tx else colors.mut, note)
         }
     }
@@ -171,7 +173,8 @@ private fun HeadlineFace(
 ) {
     val colors = CorantoTheme.colors
     Column(modifier.fillMaxWidth()) {
-        Title(card, CorantoTheme.type.headline.copy(color = colors.ink), Modifier.padding(bottom = 6.dp))
+        val beside = Modifier.besideMark(marked(card))
+        Title(card, CorantoTheme.type.headline.copy(color = colors.ink), beside.padding(bottom = 6.dp))
         Lead(card, Modifier.padding(bottom = 4.dp))
         Meta(card, now, colors.mut)
     }
@@ -209,11 +212,11 @@ fun FreshRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)
-            .savedMark(card.savedAt != null)
+            .savedMark(marked(card))
             .padding(vertical = 14.dp),
     ) {
         val style = CorantoTheme.type.section.copy(color = CorantoTheme.colors.ink, fontSize = 17.sp)
-        Title(card, style, Modifier.padding(bottom = 4.dp))
+        Title(card, style, Modifier.besideMark(marked(card)).padding(bottom = 4.dp))
         Meta(card, now, CorantoTheme.colors.mut)
     }
 }
