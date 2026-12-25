@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 紙面の面を並べた図。色は標準テーマ -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#2B2126"
-        android:pathData="M34,34h40v16h-40zM34,55h18v19h-18zM57,55h17v7h-17zM57,67h17v7h-17z" />
+        android:fillColor="#F7D59A"
+        android:pathData="M32,32h44v18h-44z" />
+    <path
+        android:fillColor="#D3CDF2"
+        android:pathData="M32,53h20v23h-20z" />
+    <path
+        android:fillColor="#F49C86"
+        android:pathData="M55,53h21v10h-21z" />
+    <path
+        android:fillColor="#D8E2C6"
+        android:pathData="M55,66h21v10h-21z" />
 </vector>

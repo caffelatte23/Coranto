@@ -50,6 +50,7 @@ class NotifierTest {
         val first = manager.activeNotifications.single().notification
         val tap = first.contentIntent
         assertTrue(tap.isImmutable)
+        assertEquals(R.drawable.ic_notification, first.smallIcon.resId)
         assertEquals(ComponentName(app, MainActivity::class.java), shadowOf(tap).savedIntent.component)
         assertEquals(7L, shadowOf(tap).savedIntent.getLongExtra("article", 0))
         notifier.show(Notice.Many(3))
