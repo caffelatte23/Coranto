@@ -55,12 +55,17 @@ class Container(
     val bodyLoader by lazy { BodyLoader(http, db.articleDao()) }
     val actions by lazy { ArticleActions(db.articleDao(), bodyLoader, scope, System::currentTimeMillis) }
 
-    /** はじめにの直後の取得が終わり、紙面の組み直しを待っている */
-    val firstFetched = MutableStateFlow(false)
+    val firstFetch = MutableStateFlow(FirstFetch.Idle)
 
     /** 左右に動かせることの案内を、まだ出していない */
     val showHint = MutableStateFlow(false)
 
     /** 画面を閉じても続ける処理に使う */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+}
+
+enum class FirstFetch {
+    Idle,
+    Running,
+    Finished,
 }

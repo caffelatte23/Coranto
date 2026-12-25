@@ -104,7 +104,7 @@ fun MainScreen(
         onStopOrDispose { home.onStop(System.currentTimeMillis()) }
     }
 
-    FirstFetch(container, reading, home::rebuild)
+    val fetching = firstFetching(container, reading, home::rebuild)
 
     Box(modifier.fillMaxSize().onSizeChanged { motion.gaze.screen = it.toSize() }) {
         // 記事の下に隠れた紙面は、読み上げない
@@ -125,7 +125,7 @@ fun MainScreen(
                             Message(state.message, snack, home::messageShown)
                             val showSaved = { tab = MainTab.Saved }
                             Home(
-                                state,
+                                state.copy(firstFetching = fetching),
                                 home::select,
                                 now,
                                 onSettings = onSettings,
@@ -241,19 +241,20 @@ private fun Modifier.flyTarget(fly: FlyState) =
 
 /** はじめにの直後は、最初に届いた分だけで組まれるので、取得がすべて終わったら1回だけ組み直す */
 @Composable
-private fun FirstFetch(
+private fun firstFetching(
     container: Container,
     reading: Boolean,
     onRebuild: () -> Unit,
-) {
-    val fetched by container.firstFetched.collectAsStateWithLifecycle()
+): Boolean {
+    val fetched by container.firstFetch.collectAsStateWithLifecycle()
     val rebuild by rememberUpdatedState(onRebuild)
     LaunchedEffect(fetched, reading) {
-        if (fetched && !reading) {
+        if (fetched == FirstFetch.Finished && !reading) {
             rebuild()
-            container.firstFetched.value = false
+            container.firstFetch.value = FirstFetch.Idle
         }
     }
+    return fetched == FirstFetch.Running
 }
 
 /** 紙面が出たら、左右に動かせることを1回だけ知らせて、一番上の面を揺らす */

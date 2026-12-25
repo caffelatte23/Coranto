@@ -64,6 +64,7 @@ data class HomeState(
     val message: String? = null,
     /** 紙面に載せたまとめの日付 */
     val day: String? = null,
+    val firstFetching: Boolean = false,
 )
 
 /** [fetch] は、全ソースの取得が終わったところで onFetched を呼ぶ */

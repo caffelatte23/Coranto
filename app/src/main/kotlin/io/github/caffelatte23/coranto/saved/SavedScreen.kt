@@ -41,6 +41,7 @@ import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.home.Face
 import io.github.caffelatte23.coranto.home.FaceShape
 import io.github.caffelatte23.coranto.home.aboutMinutes
+import io.github.caffelatte23.coranto.home.settle
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
@@ -77,7 +78,7 @@ fun SavedScreen(
         }
         Hairline()
         holder.SaveableStateProvider(done) {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).settle(cards.size, y = 6)) {
                 when {
                     cards.isEmpty() -> item { Empty(done) }
                     done -> done(state.done, open, swipes)
