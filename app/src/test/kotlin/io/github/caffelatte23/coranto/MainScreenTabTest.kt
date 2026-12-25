@@ -25,6 +25,8 @@ import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,6 +101,25 @@ class MainScreenTabTest {
                 assertEquals(baselines.toString(), 1, baselines.distinct().size)
             }
         }
+    }
+
+    @Test
+    fun backFromAnotherTabGoesHomeFirst() {
+        compose.setContent {
+            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+        }
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        for (tab in listOf("あとで読む", "ソース")) {
+            compose.onNodeWithText(tab).performClick()
+            waitFor { compose.onAllNodesWithText("ホーム")[0].isSelected().not() }
+
+            compose.runOnUiThread { dispatcher.onBackPressed() }
+
+            waitFor { compose.onNodeWithText("ホーム").isSelected() }
+        }
+        assertFalse(compose.activity.isFinishing)
+        compose.runOnUiThread { dispatcher.onBackPressed() }
+        assertTrue(compose.activity.isFinishing)
     }
 
     @Test

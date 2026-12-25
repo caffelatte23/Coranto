@@ -1,5 +1,6 @@
 package io.github.caffelatte23.coranto
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,6 +96,7 @@ fun MainScreen(
     val motion = rememberReaderMotion(rememberSaveable(saver = ReaderStack.Saver) { ReaderStack() })
     motion.OpenNotice(tap, container, home.state, onConsume) { tab = MainTab.Home }
     val reading = motion.stack.pages.isNotEmpty()
+    BackHandler(tab != MainTab.Home && !reading) { tab = MainTab.Home }
     val snack = remember { SnackState() }
     val swipes = remember(container, snack) { Swipes(container.actions, snack, FlyState()) }
     // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
@@ -123,7 +125,6 @@ fun MainScreen(
                             val state by home.state.collectAsStateWithLifecycle()
                             if (state.blocks.isNotEmpty()) FirstHint(container, swipes)
                             Message(state.message, snack, home::messageShown)
-                            val showSaved = { tab = MainTab.Saved }
                             Home(
                                 state.copy(firstFetching = fetching),
                                 home::select,
@@ -131,7 +132,7 @@ fun MainScreen(
                                 onSettings = onSettings,
                                 swipes = swipes,
                                 onRefresh = home::refresh,
-                                onShowAll = showSaved,
+                                onShowAll = { tab = MainTab.Saved },
                                 onOpen = { motion.open(state.page(it)) },
                             )
                         }
