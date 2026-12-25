@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -112,6 +113,7 @@ private fun ApiKeyScreen(
         BasicSecureTextField(
             state = field,
             modifier = Modifier.editorField(label),
+            decorator = padded,
             enabled = !saving,
             textStyle = CorantoTheme.type.meta.copy(color = colors.ink, fontSize = 16.sp),
             cursorBrush = SolidColor(colors.ink),
@@ -151,6 +153,7 @@ private fun InterestScreen(
         BasicTextField(
             state = field,
             modifier = Modifier.editorField(label),
+            decorator = padded,
             textStyle = CorantoTheme.type.meta.copy(color = colors.ink, fontSize = 16.sp),
             cursorBrush = SolidColor(colors.ink),
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
@@ -168,8 +171,9 @@ private fun InterestScreen(
 private fun Modifier.editorField(label: String) =
     fillMaxWidth()
         .border(2.dp, CorantoTheme.colors.ink)
-        .padding(14.dp)
         .semantics { contentDescription = label }
+
+private val padded = TextFieldDecorator { inner -> Box(Modifier.padding(14.dp)) { inner() } }
 
 @Composable
 private fun EditorTitle(title: String) {

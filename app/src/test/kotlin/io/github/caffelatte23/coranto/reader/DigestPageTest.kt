@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.CorantoApplication
 import io.github.caffelatte23.coranto.MainScreen
@@ -130,6 +131,34 @@ class DigestPageTest {
         swipe(0.25f, 0.5f)
 
         waitFor { titled(LEAD) && !titled("元のサイト") }
+    }
+
+    private fun darkIcons() =
+        compose.runOnUiThread {
+            val window = compose.activity.window
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars
+        }
+
+    @Test
+    fun statusBarIconsAreLightOnlyWhileTheDigestIsInFront() {
+        compose.runOnUiThread {
+            val window = compose.activity.window
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+        }
+        open()
+        waitFor { !darkIcons() }
+
+        compose.onNodeWithText("記事二").performClick()
+        waitFor { titled("元のサイト") && darkIcons() }
+        back()
+        waitFor { !titled("元のサイト") && !darkIcons() }
+        back()
+        waitFor { !titled(LEAD) && darkIcons() }
+
+        compose.onNodeWithText(FACE).performClick()
+        waitFor { titled(LEAD) && !darkIcons() }
+        compose.onNodeWithText("次の記事へ").performClick()
+        waitFor { titled("元のサイト") && !titled(LEAD) && darkIcons() }
     }
 
     @Test

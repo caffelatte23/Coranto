@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -37,7 +40,8 @@ fun Sheet(
         val close = stringResource(R.string.sheet_close)
         Box(modifier.fillMaxSize().safeDrawingPadding(), Alignment.BottomCenter) {
             // 外側を押しても閉じる
-            Box(Modifier.fillMaxSize().clickable(null, null, onClickLabel = close, onClick = onClose))
+            val outside = Modifier.fillMaxSize().clickable(null, null, role = Role.Button, onClick = onClose)
+            Box(outside.semantics { contentDescription = close })
             val colors = CorantoTheme.colors
             Column(
                 Modifier

@@ -112,7 +112,6 @@ private fun UrlField(
                 .fillMaxHeight()
                 .heightIn(min = 52.dp)
                 .border(2.dp, colors.ink)
-                .padding(14.dp)
                 .semantics { contentDescription = label },
             textStyle = style,
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -120,8 +119,10 @@ private fun UrlField(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
             onKeyboardAction = { onFind() },
             decorator = { inner ->
-                if (field.text.isEmpty()) BasicText("https://", style = style.copy(color = colors.mut))
-                inner()
+                Box(Modifier.padding(14.dp)) {
+                    if (field.text.isEmpty()) BasicText("https://", style = style.copy(color = colors.mut))
+                    inner()
+                }
             },
         )
         Box(
