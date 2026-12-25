@@ -23,6 +23,7 @@ Android 10 以上。1.0.0 はまだリリースしていない。
 2. 署名の鍵を `~/.coranto/release.jks` に作る。例：
 
    ```sh
+   mkdir ~/.coranto
    keytool -genkeypair -v -keystore ~/.coranto/release.jks -alias coranto -keyalg RSA -keysize 2048 -validity 10000
    ```
 
@@ -34,7 +35,19 @@ Android 10 以上。1.0.0 はまだリリースしていない。
    keyPassword=鍵のパスワード
    ```
 
-4. 端末を USB デバッグでつなぎ、`mise run release` を実行する
+   パスワードを 1Password に置くときは、値を `op://保管庫/項目/フィールド` の参照にする
+
+   ```properties
+   storePassword=op://Private/Coranto/storePassword
+   keyAlias=coranto
+   keyPassword=op://Private/Coranto/keyPassword
+   ```
+
+4. 端末を USB デバッグでつなぎ、`mise run release` を実行する。1Password の参照を使うときは、[1Password CLI](https://developer.1password.com/docs/cli/) を通して実行する
+
+   ```sh
+   op run --env-file="$HOME/.coranto/signing.properties" -- mise run release
+   ```
 
 鍵とパスワードはリポジトリに入れない。鍵をなくすと、入れたアプリに上書きできなくなる。
 
