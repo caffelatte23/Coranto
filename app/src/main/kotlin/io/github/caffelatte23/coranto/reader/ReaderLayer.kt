@@ -137,6 +137,7 @@ private fun DigestRoute(
 
         is DigestState.Ready -> {
             SideEffect { if (front) motion.turner.turn.ahead = Ahead(DIGEST, current.next) {} }
+            if (front) WhiteStatusIcons()
             DigestPage(
                 current,
                 DigestActions(

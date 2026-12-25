@@ -31,12 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -70,6 +72,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // 選択中の印の幅。項目の 30%〜70%
+
+/** 記事のボタンの文字の行の高さ（文字の大きさに対する割合） */
+private const val LINE = 1.42f
+
 private const val BAR = 0.4f
 
 private const val WAIT = 700L
@@ -302,6 +308,16 @@ private fun BottomSnack(
     reading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val above = if (reading) 84.dp else 70.dp
+    // 記事のボタンは、大きい文字では2行になって高くなる
+    // 大きい文字は sp が比例して伸びないので、1行分ずつ換算する
+    val buttons =
+        with(LocalDensity.current) {
+            max(
+                52.dp,
+                CorantoTheme.type.tile.fontSize
+                    .toDp() * 2 * LINE,
+            )
+        }
+    val above = if (reading) buttons + 32.dp else 70.dp
     SnackHost(snack, modifier.safeDrawingPadding().padding(start = 12.dp, end = 12.dp, bottom = above))
 }

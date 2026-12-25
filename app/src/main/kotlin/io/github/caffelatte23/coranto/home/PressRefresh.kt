@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import kotlinx.coroutines.CoroutineScope
@@ -171,7 +173,14 @@ fun PressPanel(
             Alignment.CenterVertically,
         ) {
             Lines(height, refreshing)
-            BasicText(stringResource(message), style = CorantoTheme.type.tile.copy(color = colors.ink))
+            val style = CorantoTheme.type.tile.copy(color = colors.ink)
+            // 帯の高さは決まっているので、大きい文字では1行に収まる大きさまで縮める
+            BasicText(
+                stringResource(message),
+                style = style,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
+            )
         }
     }
 }
