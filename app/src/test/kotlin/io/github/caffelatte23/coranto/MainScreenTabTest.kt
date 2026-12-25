@@ -1,6 +1,10 @@
 package io.github.caffelatte23.coranto
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -12,10 +16,15 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +69,36 @@ class MainScreenTabTest {
     private fun scroll(index: Int) {
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(index)
         compose.waitForIdle()
+    }
+
+    @Test
+    fun japaneseAndLatinTabsShareABaseline() {
+        runBlocking {
+            container.settingStore.update { it.copy(topics = listOf(Topic.Android, Topic.Web, Topic.Ai)) }
+        }
+        val size = mutableFloatStateOf(1f)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, size.floatValue)) {
+                CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            }
+        }
+        waitFor { displayed("Android") }
+        val labels = listOf("トップ", "新着", "Android", "Web", "AI")
+        for (scale in listOf(1f, 2f)) {
+            compose.runOnIdle { size.floatValue = scale }
+            for (selected in listOf("トップ", "Android")) {
+                compose.onNodeWithText(selected).performClick()
+                waitFor { compose.onNodeWithText(selected).isSelected() }
+                val baselines =
+                    labels.map { label ->
+                        val node = compose.onNodeWithText(label, useUnmergedTree = true)
+                        val results = mutableListOf<TextLayoutResult>()
+                        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(results)) }
+                        node.fetchSemanticsNode().positionInRoot.y + results.single().firstBaseline
+                    }
+                assertEquals(baselines.toString(), 1, baselines.distinct().size)
+            }
+        }
     }
 
     @Test

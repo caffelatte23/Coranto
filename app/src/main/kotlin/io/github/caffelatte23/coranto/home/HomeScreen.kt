@@ -339,6 +339,7 @@ private fun Tabs(
                         }
                     Column(
                         Modifier
+                            .alignByBaseline()
                             .width(IntrinsicSize.Max)
                             .widthIn(min = 48.dp)
                             .heightIn(min = 48.dp)
