@@ -1,20 +1,28 @@
 package io.github.caffelatte23.coranto.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
@@ -122,5 +130,22 @@ class HomeScreenTest {
         show(state(card(1).copy(savedAt = 1)))
 
         compose.onNodeWithText("記事1", substring = true).assert(hasStateDescription("保存済み"))
+    }
+
+    /** 印は右端から 10〜28dp の幅で、題名の1行目の高さまで下がる */
+    @Test
+    fun titleStaysClearOfTheSavedMark() {
+        val long = card(1).copy(title = "とても長い題名".repeat(12), savedAt = 1, imageUrl = null)
+        var draw by mutableStateOf<@Composable () -> Unit>({ FreshRow(long, {}, 0) })
+        compose.setContent { CorantoTheme(ThemeName.Std) { Box(Modifier.width(300.dp).testTag("face")) { draw() } } }
+        val shapes = listOf(FaceShape.Tall, FaceShape.Small, FaceShape.Wide, FaceShape.Headline)
+        val faces = shapes.map<FaceShape, @Composable () -> Unit> { { Face(long, it, Color.Gray, {}) } }
+        for (face in listOf(draw) + faces) {
+            draw = face
+            compose.waitForIdle()
+            val right = compose.onNodeWithTag("face").getUnclippedBoundsInRoot().right
+            val title = compose.onNodeWithText(long.title, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assert(title.right <= right - 28.dp) { "${title.right} / $right" }
+        }
     }
 }
