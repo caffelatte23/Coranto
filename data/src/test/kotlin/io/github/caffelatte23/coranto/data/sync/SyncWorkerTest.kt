@@ -14,9 +14,16 @@ import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
 import io.github.caffelatte23.coranto.data.page.PageLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,13 +40,47 @@ class SyncWorkerTest {
         SyncHost {
         override lateinit var syncRunner: SyncRunner
         var completions = 0
+        var notified = emptyList<Long>()
 
         override suspend fun onSynced(result: SyncResult) {
             completions++
+            notified = result.notifyIds
         }
     }
 
     private val host = RuntimeEnvironment.getApplication() as Host
+
+    @Test fun noticeComesBeforePages() =
+        runBlocking {
+            val db = Room.inMemoryDatabaseBuilder(host, CorantoDb::class.java).build()
+            val server = MockWebServer().apply { start() }
+            try {
+                val http = OkHttpClient()
+                val articles = db.articleDao()
+                val pages = PageLoader(http, articles, System::currentTimeMillis) { true }
+                host.syncRunner = SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis, pages)
+                val feed = server.url("/feed").toString()
+                db.sourceDao().insert(Source(feedUrl = feed, title = "A", notify = true, fetchedAt = 1))
+                val url = server.url("/page")
+                val json = """{"title":"A","items":[{"url":"$url","title":"New"}]}"""
+                server.enqueue(MockResponse.Builder().body(json).build())
+                server.enqueue(MockResponse.Builder().headersDelay(5, TimeUnit.SECONDS).build())
+                val worker = TestListenableWorkerBuilder<SyncWorker>(host).build()
+                val job = launch(Dispatchers.Default) { worker.doWork() }
+                try {
+                    assertEquals("/feed", server.takeRequest(10, TimeUnit.SECONDS)?.url?.encodedPath)
+                    assertEquals("/page", server.takeRequest(10, TimeUnit.SECONDS)?.url?.encodedPath)
+                    assertEquals(1, host.completions)
+                } finally {
+                    job.cancelAndJoin()
+                }
+                assertEquals(1, host.completions)
+                assertNull(articles.byId(host.notified.single()).first()!!.pageCheckedAt)
+            } finally {
+                server.close()
+                db.close()
+            }
+        }
 
     @Test fun workerSucceedsEvenIfAllSourcesFail() =
         runBlocking {

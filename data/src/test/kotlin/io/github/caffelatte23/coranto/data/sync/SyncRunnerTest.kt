@@ -56,6 +56,18 @@ class SyncRunnerTest {
             assertNull(articles.idByKey("old"))
         }
 
+    @Test fun noticeFailureStillLoadsPagesAndCleansUp() =
+        runBlocking {
+            val url = server.url("/old").toString()
+            articles.insert(Article(urlKey = "old", url = url, title = "old", publishedAt = 1, fetchedAt = 1))
+            server.enqueue(MockResponse.Builder().build())
+            val failure = IllegalStateException()
+            val result = runCatching { runner(allowed = true).run { throw failure } }
+            assertEquals(failure, result.exceptionOrNull())
+            assertEquals(1, server.requestCount)
+            assertNull(articles.idByKey("old"))
+        }
+
     @Test fun refreshClosesBeforePages() =
         runBlocking {
             source()

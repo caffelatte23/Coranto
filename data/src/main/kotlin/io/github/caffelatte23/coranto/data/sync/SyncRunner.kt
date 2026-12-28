@@ -52,7 +52,7 @@ class SyncRunner(
     private val mutex = Mutex()
     private val slots = Semaphore(PARALLELISM)
 
-    suspend fun run(onFetched: (SyncResult) -> Unit = {}): SyncResult {
+    suspend fun run(onFetched: suspend (SyncResult) -> Unit = {}): SyncResult {
         val result =
             mutex.withLock {
                 val results =
@@ -65,9 +65,13 @@ class SyncRunner(
                     }
                 SyncResult(results.flatMap { it.newIds }, results.flatMap { it.notifyIds })
             }
-        onFetched(result)
         try {
+            val callback =
+                runCatching { onFetched(result) }.onFailure {
+                    if (it is CancellationException || it !is Exception) throw it
+                }
             pages.loadPending()
+            callback.getOrThrow()
         } finally {
             withContext(NonCancellable) {
                 mutex.withLock { articles.deleteOld(clock() - retention) }
