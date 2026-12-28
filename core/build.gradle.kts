@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+    api(libs.jsoup)
     testImplementation(libs.junit4)
 }
 

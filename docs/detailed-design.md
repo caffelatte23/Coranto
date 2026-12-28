@@ -171,21 +171,23 @@ fun topicOf(title: String, tags: List<String>): Topic? {
 新しい順は変えず、大きさだけを決めます。
 
 ```kotlin
-data class Item(val id: Long, val title: String, val hasImage: Boolean)
+data class FeedItem(val id: Long, val hasImage: Boolean)
 
-sealed interface Row {
-    data class Card(val item: Item) : Row // 大きなカード
-    data class Line(val item: Item) : Row // 小さな行
+sealed interface FeedRow {
+    val item: FeedItem
+
+    data class Card(override val item: FeedItem) : FeedRow // 大きなカード
+    data class Line(override val item: FeedItem) : FeedRow // 小さな行
 }
 
 /** 大1件と小3件を1組に繰り返す。最初の組だけ大を2件。画像のない記事は大にしない */
-fun feedLayout(items: List<Item>): List<Row> {
-    val out = ArrayList<Row>(items.size)
+fun feedLayout(items: List<FeedItem>): List<FeedRow> {
+    val out = ArrayList<FeedRow>(items.size)
     var slot = 0 // 組の中の位置
     var first = true
     for (item in items) {
         val bigCount = if (first) 2 else 1
-        out += if (slot < bigCount && item.hasImage) Row.Card(item) else Row.Line(item)
+        out += if (slot < bigCount && item.hasImage) FeedRow.Card(item) else FeedRow.Line(item)
         slot++
         if (slot == bigCount + 3) { slot = 0; first = false }
     }
@@ -454,7 +456,7 @@ Navigation 3は[安定版の1.2.2](https://developer.android.com/jetpack/android
 
 | 画面 | 状態 | 注意 |
 | --- | --- | --- |
-| ホーム | 分野、並び（Row）、更新中か、届いた件数 | 並びは起動時、30分以上離れて戻ったとき、引いて更新のときだけ組む。組んだときに記事がなければ、届いた時点で組む。はじめにの直後は、初回の取得がすべて終わったら1回だけ組み直す。既読と保存の印だけDBに合わせて変える |
+| ホーム | 分野、並び（FeedRow）、更新中か、届いた件数 | 並びは起動時、30分以上離れて戻ったとき、引いて更新のときだけ組む。組んだときに記事がなければ、届いた時点で組む。はじめにの直後は、初回の取得がすべて終わったら1回だけ組み直す。既読と保存の印だけDBに合わせて変える |
 | 探す | 切り替え、言葉、結果、呼び出し中か | 結果は保存しない |
 | あとで読む | これから・読んだ、5分以内、じっくり | DBの変化をそのまま映す |
 | ソース | ソースの一覧、再試行中のid | 再試行は1件だけ取得する |
