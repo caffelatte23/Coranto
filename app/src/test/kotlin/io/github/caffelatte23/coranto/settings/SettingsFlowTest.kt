@@ -12,6 +12,7 @@ import androidx.test.core.app.ActivityScenario
 import io.github.caffelatte23.coranto.CorantoApplication
 import io.github.caffelatte23.coranto.MainActivity
 import io.github.caffelatte23.coranto.OnboardedRule
+import io.github.caffelatte23.coranto.data.ThemeChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -44,19 +45,19 @@ class SettingsFlowTest {
             compose.onNodeWithContentDescription("設定").performClick()
             waitFor("テーマ")
             compose.onNodeWithText("テーマ").performClick()
-            waitFor("くっきり")
-            compose.onNodeWithText("くっきり").performClick()
+            waitFor("ダーク")
+            compose.onNodeWithText("ダーク").performClick()
 
             compose.waitUntil(30_000) {
                 runBlocking {
                     app.container.settingStore.settings
                         .first()
-                }.theme == "vivid"
+                }.theme == ThemeChoice.Dark
             }
             // 画面は DB の値を受け取ってから変わる
             compose.waitUntil(30_000) {
                 compose.waitForIdle()
-                compose.onAllNodes(hasText("くっきり") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(hasText("ダーク") and isSelected()).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("戻る").performClick()
             waitFor("文字の大きさ")

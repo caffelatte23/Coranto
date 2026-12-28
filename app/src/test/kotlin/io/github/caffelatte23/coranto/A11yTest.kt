@@ -209,7 +209,7 @@ class A11yTest {
         audit("APIキー")
         click("キャンセル")
         click("テーマ")
-        waitFor("くっきり")
+        waitFor("ライト")
         audit("テーマ")
     }
 }

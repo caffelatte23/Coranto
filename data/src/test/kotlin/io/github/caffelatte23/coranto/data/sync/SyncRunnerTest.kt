@@ -3,7 +3,6 @@ package io.github.caffelatte23.coranto.data.sync
 import androidx.room.Room
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.CorantoDb
-import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
@@ -186,17 +185,17 @@ class SyncRunnerTest {
             assertEquals("Ios", articles.cardsById(sync.run().newIds).single().topic)
         }
 
-    @Test fun fullContentBecomesBody() =
+    @Test fun fullContentKeepsMinutesAndImage() =
         runBlocking {
             source()
             val text = "途中に…がある" + "文".repeat(192) + "。"
-            feed("""{"url":"/a","content_html":"<p>$text</p>"}""")
+            feed("""{"url":"/a","image":"https://example.com/pic","content_html":"<p>$text</p>"}""")
             val article = articles.byId(sync.run().newIds.single()).first()
-            assertEquals("<p>$text</p>", article?.body)
+            assertEquals("https://example.com/pic", article?.imageUrl)
             assertEquals(1, article?.minutes)
         }
 
-    @Test fun excerptsLeaveBodyAndMinutesEmpty() =
+    @Test fun excerptsLeaveMinutesEmpty() =
         runBlocking {
             source()
             val texts = listOf("……", "...", "[…]", "[...]").map { "文".repeat(240) + it } + "文".repeat(199)
@@ -205,7 +204,6 @@ class SyncRunnerTest {
             assertEquals(texts.size, ids.size)
             for (id in ids) {
                 val article = checkNotNull(articles.byId(id).first())
-                assertNull(article.body)
                 assertNull(article.minutes)
             }
         }
@@ -228,7 +226,7 @@ class SyncRunnerTest {
                     }.build()
             feed("""{"url":"https://example.com/a","content_text":"${"抜粋".repeat(140)}"}""")
             val article = runner(client).runOne(id).newIds.single()
-            assertNull(articles.byId(article).first()?.body)
+            assertNull(articles.byId(article).first()?.minutes)
         }
 
     @Test fun sourceDeletedWhileFetching() =
@@ -277,7 +275,6 @@ class SyncRunnerTest {
             val old = Article(urlKey = "old", url = "https://old", title = "旧", publishedAt = 1, fetchedAt = 1)
             articles.insert(old)
             val saved = articles.insert(old.copy(urlKey = "saved", savedAt = 1))
-            db.digestDao().insert(Digest("2020-01-01", "題", "文", "[]", 1))
             var called = false
             sync.run { called = true }
             assertTrue(called)
@@ -289,7 +286,6 @@ class SyncRunnerTest {
                     .single()
                     .id,
             )
-            assertNull(db.digestDao().latest())
         }
 
     @Test fun runsOneAtATime() =

@@ -32,10 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.NotificationSettingsLink
 import io.github.caffelatte23.coranto.R
-import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.theme.CorantoTheme
-import io.github.caffelatte23.coranto.theme.ThemeName
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.Knob
 import io.github.caffelatte23.coranto.ui.TopBar
@@ -48,7 +46,6 @@ private const val FLIP = 180f
 fun SettingsScreen(
     settings: Settings,
     actions: SettingsActions,
-    onNotify: () -> Unit,
     notificationsBlocked: Boolean,
     modifier: Modifier = Modifier,
     ai: @Composable () -> Unit,
@@ -57,7 +54,7 @@ fun SettingsScreen(
         TopBar(stringResource(R.string.settings_title), actions.onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 20.dp)) {
             Group(stringResource(R.string.settings_display)) {
-                ValueRow(stringResource(R.string.settings_theme), themeName(themeOfChoice(settings)), actions.onTheme)
+                ValueRow(stringResource(R.string.settings_theme), themeName(settings.theme), actions.onTheme)
                 ValueRow(stringResource(R.string.settings_text_size), sizeName(settings.textSize), actions.onTextSize)
             }
             Group(stringResource(R.string.settings_update)) {
@@ -67,13 +64,6 @@ fun SettingsScreen(
                     actions.onInterval,
                 )
                 SwitchRow(stringResource(R.string.settings_wifi), settings.wifiOnly, actions.onWifi)
-                val mode =
-                    when (settings.notify) {
-                        NotifyMode.Digest -> R.string.notice_digest
-                        NotifyMode.All -> R.string.notice_all
-                        NotifyMode.None -> R.string.notice_none
-                    }
-                ValueRow(stringResource(R.string.notice_label), stringResource(mode), onNotify)
                 if (notificationsBlocked) NotificationSettingsLink()
             }
             Group(stringResource(R.string.ai_title)) { ai() }
@@ -83,9 +73,6 @@ fun SettingsScreen(
         }
     }
 }
-
-/** 端末のダークに関係なく、選んであるテーマ */
-private fun themeOfChoice(settings: Settings): ThemeName = themeOf(settings, systemDark = false)
 
 @Composable
 private fun sizeName(size: Float) =

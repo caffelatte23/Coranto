@@ -37,8 +37,3 @@ fun topicOf(
         .maxByOrNull { it.second }
         ?.first
 }
-
-// 1分で読む文字数。ktlintとdetektの定数名の決まりを両方満たすため1語にする
-private const val CPM = 500
-
-fun minutesOf(text: String): Int = (text.length + CPM - 1) / CPM

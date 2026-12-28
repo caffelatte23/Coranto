@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +46,6 @@ import io.github.caffelatte23.coranto.settings.SettingsScreen
 import io.github.caffelatte23.coranto.settings.SettingsViewModel
 import io.github.caffelatte23.coranto.settings.ThemeReveal
 import io.github.caffelatte23.coranto.settings.ThemeScreen
-import io.github.caffelatte23.coranto.settings.choose
 import io.github.caffelatte23.coranto.settings.rememberRevealState
 import io.github.caffelatte23.coranto.settings.themeOf
 import io.github.caffelatte23.coranto.sources.AddActions
@@ -230,7 +228,6 @@ internal fun SettingsRoute(
     val state by model.settings.collectAsStateWithLifecycle()
     val settings = state ?: return
     val snack = remember { SnackState() }
-    val note = stringResource(R.string.settings_size_note)
     val notice by model.notice.collectAsStateWithLifecycle()
     val hasKey by keys.hasKey.collectAsStateWithLifecycle()
     LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
@@ -244,15 +241,11 @@ internal fun SettingsRoute(
             SettingsActions(
                 onBack,
                 onTheme,
-                onTextSize = {
-                    model.cycleTextSize()
-                    snack.show(note)
-                },
+                model::cycleTextSize,
                 model::cycleInterval,
                 model::setWifiOnly,
                 onExport,
             ),
-            onNotify = model::cycleNotification,
             notificationsBlocked = permission.blocked,
             modifier = screen,
         ) {
@@ -281,8 +274,7 @@ private fun ThemeRoute(
 
     ThemeScreen(
         settings,
-        onSelect = { apply(settings.choose(it, dark)) { model.choose(it, dark) } },
-        onFollowDark = { apply(settings.copy(followDark = it)) { model.setFollowDark(it) } },
+        onSelect = { apply(settings.copy(theme = it)) { model.choose(it) } },
         onBack,
         Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding(),
     )

@@ -36,7 +36,7 @@ data class Article(
     val url: String,
     val title: String,
     @ColumnInfo(defaultValue = "''") val summary: String = "",
-    val body: String? = null,
+    @ColumnInfo(name = "page_checked_at") val pageCheckedAt: Long? = null,
     @ColumnInfo(name = "image_url") val imageUrl: String? = null,
     val topic: String? = null,
     val minutes: Int? = null,
@@ -61,13 +61,9 @@ data class ArticleSource(
     @ColumnInfo(name = "entry_id") val entryId: String,
 )
 
-@Entity(tableName = "digest")
-data class Digest(
-    @PrimaryKey val day: String,
-    val title: String,
-    val lead: String,
-    val items: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
+data class PageTarget(
+    val id: Long,
+    val url: String,
 )
 
 @Entity(tableName = "setting")
@@ -76,7 +72,7 @@ data class Setting(
     val value: String,
 )
 
-/** 一覧に出すぶんの記事。body は持たない */
+/** 一覧に出すぶんの記事 */
 data class ArticleCard(
     val id: Long,
     val url: String,

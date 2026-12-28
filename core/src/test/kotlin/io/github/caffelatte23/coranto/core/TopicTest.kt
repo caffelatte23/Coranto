@@ -16,9 +16,4 @@ class TopicTest {
         assertEquals(Topic.Web, topicOf("Kotlin の話", listOf("React")))
         assertEquals(Topic.Android, topicOf("Kotlin と Swift", emptyList()))
     }
-
-    @Test
-    fun minutesAreRoundedUpPer500Characters() {
-        assertEquals(listOf(0, 1, 1, 2), listOf("", "a", "a".repeat(500), "a".repeat(501)).map(::minutesOf))
-    }
 }

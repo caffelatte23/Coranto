@@ -3,7 +3,6 @@ package io.github.caffelatte23.coranto
 import android.Manifest
 import android.app.NotificationManager
 import android.content.ComponentName
-import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -22,13 +21,11 @@ class NotifierTest {
     private val card = ArticleCard(7, "https://example.com", "記事", "", null, null, null, 0, 0, null, null, "出典", 1)
     private val one = Notice.Article(7, "記事", "出典")
 
-    @Test fun modeAndCount() {
+    @Test fun noticeByCount() {
         val cards = listOf(card)
-        assertNull(noticeOf(NotifyMode.None, cards))
-        assertNull(noticeOf(NotifyMode.Digest, cards))
-        assertNull(noticeOf(NotifyMode.All, emptyList()))
-        assertEquals(one, noticeOf(NotifyMode.All, cards))
-        assertEquals(Notice.Many(2), noticeOf(NotifyMode.All, cards + card.copy(id = 8)))
+        assertNull(noticeOf(emptyList()))
+        assertEquals(one, noticeOf(cards))
+        assertEquals(Notice.Many(2), noticeOf(cards + card.copy(id = 8)))
     }
 
     @Test fun withoutPermissionDoesNotCrash() {

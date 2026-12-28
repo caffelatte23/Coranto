@@ -2,7 +2,6 @@ package io.github.caffelatte23.coranto
 
 import android.app.Application
 import android.content.Context
-import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.sync.SyncHost
 import io.github.caffelatte23.coranto.data.sync.SyncResult
@@ -18,17 +17,8 @@ class CorantoApplication :
     override val syncRunner: SyncRunner get() = container.syncRunner
 
     override suspend fun onSynced(result: SyncResult) {
-        val mode =
-            container.settingStore.settings
-                .first()
-                .notify
-        val articles =
-            if (mode == NotifyMode.All) {
-                container.db.articleDao().cardsById(result.notifyIds)
-            } else {
-                emptyList()
-            }
-        noticeOf(mode, articles)?.let { Notifier(this).show(it) }
+        val articles = container.db.articleDao().cardsById(result.notifyIds)
+        noticeOf(articles)?.let { Notifier(this).show(it) }
     }
 
     override fun onCreate() {

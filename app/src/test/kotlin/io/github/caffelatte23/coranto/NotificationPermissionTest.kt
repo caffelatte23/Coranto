@@ -76,9 +76,6 @@ class NotificationPermissionTest {
                 15000,
             ) { compose.onAllNodesWithContentDescription("設定").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("設定").performClick()
-            press("今日のまとめだけ")
-            press("すべて")
-            press("なし")
             compose.waitUntil(15000) { compose.onAllNodesWithText("端末の通知設定を開く").fetchSemanticsNodes().isNotEmpty() }
         }
     }

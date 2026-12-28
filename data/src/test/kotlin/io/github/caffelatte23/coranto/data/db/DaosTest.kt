@@ -34,6 +34,7 @@ class DaosTest {
         minutes: Int? = null,
         readAt: Long? = null,
         savedAt: Long? = null,
+        image: String? = null,
     ) = articles.insert(
         Article(
             urlKey = key,
@@ -45,6 +46,7 @@ class DaosTest {
             fetchedAt = fetchedAt,
             readAt = readAt,
             savedAt = savedAt,
+            imageUrl = image,
         ),
     )
 
@@ -189,12 +191,12 @@ class DaosTest {
 
             articles.setRead(id, 1)
             articles.setSaved(id, 2)
-            articles.setBody(id, "body", 3)
+            articles.setPage(id, "pic", 3, 4)
 
             val saved = articles.byId(id).first()
             assertEquals(saved, articles.byKey("a"))
             assertEquals(listOf(1L, 2L, 3L), listOf(saved?.readAt, saved?.savedAt, saved?.minutes?.toLong()))
-            assertEquals("body", saved?.body)
+            assertEquals("pic", saved?.imageUrl)
 
             articles.setRead(id, null)
             assertNull(articles.byKey("a")?.readAt)
@@ -216,20 +218,29 @@ class DaosTest {
         }
 
     @Test
-    fun digestsAreKeyedByDay() =
+    fun pagesToCheckOrder() =
         runBlocking {
-            val digests = db.digestDao()
-            val old = Digest("2026-11-01", "old", "lead", "[]", 1)
-            val new = Digest("2026-12-01", "new", "lead", "[]", 2)
-            digests.insert(new)
-            digests.insert(old)
+            val saved = article("saved", 1, savedAt = 2, image = "feed")
+            val old = article("old", 2)
+            val recent = article("recent", 3)
+            article("image", 4, image = "feed")
+            val done = article("done", 5, savedAt = 1)
+            articles.setPage(done, null, null, 9)
+            assertNull(articles.pageOf(done))
+            assertEquals(PageTarget(saved, "https://saved"), articles.pageOf(saved))
+            assertEquals(listOf(saved, recent, old), articles.pagesToCheck(9).map { it.id })
+            assertEquals(listOf(saved), articles.pagesToCheck(1).map { it.id })
+        }
 
-            assertEquals(new, digests.latest())
-            assertEquals(old, digests.byDay(old.day).first())
-
-            digests.deleteBefore(new.day)
-            assertNull(digests.byDay(old.day).first())
-            assertEquals(new, digests.latest())
+    @Test
+    fun setPageKeepsFeedImage() =
+        runBlocking {
+            val id = article("a", image = "feed", minutes = 2)
+            articles.setPage(id, "page", null, 9)
+            val stored = checkNotNull(articles.byKey("a"))
+            assertEquals("feed", stored.imageUrl)
+            assertEquals(2, stored.minutes)
+            assertEquals(9L, stored.pageCheckedAt)
         }
 
     @Test

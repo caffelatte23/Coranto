@@ -25,15 +25,14 @@ class SettingStoreTest {
 
     private val changed =
         Settings(
-            theme = "vivid",
-            followDark = false,
+            theme = ThemeChoice.Dark,
             textSize = 1.15f,
             intervalMin = 180,
             wifiOnly = true,
-            notify = NotifyMode.None,
             topics = listOf(Topic.Ios, Topic.Ai),
             aiOn = true,
-            interest = "Kotlin,\nAI",
+            aiWeb = false,
+            hintCount = 2,
             onboarded = true,
         )
 
@@ -44,29 +43,25 @@ class SettingStoreTest {
     fun defaults() =
         runBlocking {
             assertEquals(Settings(), store.settings.first())
-            assertEquals("", store.aiTry())
         }
 
     @Test
-    fun roundTripsEveryField() =
+    fun settingsRoundTrip() =
         runBlocking {
             store.update { changed }
-            store.setAiTry("2026-12-24:1")
 
             assertEquals(changed, SettingStore(dao).settings.first())
-            assertEquals("2026-12-24:1", store.aiTry())
             assertEquals("Ios,Ai", dao.get("topics"))
-            assertEquals("none", dao.get("notify"))
+            assertEquals("dark", dao.get("theme"))
 
             store.update { Settings() }
             assertEquals(Settings(), store.settings.first())
-            assertEquals("2026-12-24:1", store.aiTry())
         }
 
     @Test
     fun brokenValueFallsBack() =
         runBlocking {
-            listOf("theme", "follow_dark", "text_size", "interval_min", "wifi_only", "notify", "ai_on", "onboarded")
+            listOf("theme", "hint_count", "text_size", "interval_min", "wifi_only", "ai_web", "ai_on", "onboarded")
                 .forEach { dao.put(Setting(it, "abc")) }
             dao.put(Setting("topics", "abc,Web,Web"))
 
@@ -78,28 +73,20 @@ class SettingStoreTest {
         }
 
     @Test
-    fun interestIsCutAt500() =
+    fun hintCountIsBounded() =
         runBlocking {
-            store.update { it.copy(interest = "a".repeat(501)) }
-            assertEquals("a".repeat(500), store.settings.first().interest)
-
-            // 500字目にまたがる絵文字は、丸ごと落とす
-            store.update { it.copy(interest = "a".repeat(499) + "😀") }
-            assertEquals("a".repeat(499), store.settings.first().interest)
+            store.update { it.copy(hintCount = 4) }
+            assertEquals(3, store.settings.first().hintCount)
+            dao.put(Setting("hint_count", "-1"))
+            assertEquals(0, store.settings.first().hintCount)
         }
 
     @Test
     fun concurrentUpdatesKeepEveryChange() =
         runBlocking {
             coroutineScope {
-                repeat(50) { launch(Dispatchers.Default) { store.update { it.copy(interest = it.interest + "a") } } }
+                repeat(3) { launch(Dispatchers.Default) { store.update { it.copy(hintCount = it.hintCount + 1) } } }
             }
-
-            assertEquals(
-                50,
-                store.settings
-                    .first()
-                    .interest.length,
-            )
+            assertEquals(3, store.settings.first().hintCount)
         }
 }

@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -29,17 +28,12 @@ sealed interface Notice {
     ) : Notice
 }
 
-fun noticeOf(
-    mode: NotifyMode,
-    articles: List<ArticleCard>,
-): Notice? {
-    val cards = if (mode == NotifyMode.All) articles else emptyList()
-    return if (cards.size > 1) {
-        Notice.Many(cards.size)
+fun noticeOf(articles: List<ArticleCard>): Notice? =
+    if (articles.size > 1) {
+        Notice.Many(articles.size)
     } else {
-        cards.singleOrNull()?.let { Notice.Article(it.id, it.title, it.sourceName.orEmpty()) }
+        articles.singleOrNull()?.let { Notice.Article(it.id, it.title, it.sourceName.orEmpty()) }
     }
-}
 
 internal const val CHANNEL = "updates"
 internal const val NOTICE = "io.github.caffelatte23.coranto.NOTICE"
