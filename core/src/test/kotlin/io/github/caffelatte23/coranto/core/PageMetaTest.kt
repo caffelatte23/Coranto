@@ -31,9 +31,24 @@ class PageMetaTest {
     }
 
     @Test
+    fun unusualImageUrlsAreKept() {
+        val urls =
+            listOf(
+                "https://e.org/a b.png",
+                "https://e.org/a|b.png",
+                "https://e.org/i?t=[x]&u={y}",
+                "https://e.org/a.png?x=%zz",
+                "https://my_cdn.e.org/a.png",
+                "https://日本.jp/a.png",
+            )
+        for (url in urls) {
+            assertEquals(url, parse("<meta property=og:image content='$url'>").image)
+        }
+    }
+
+    @Test
     fun noImageIsNull() {
         assertEquals(PageMeta(null, 0), parse(""))
-        assertNull(parse("<meta property=og:image content='https://[bad'>").image)
         assertNull(parse("<meta property=og:image content=''>").image)
     }
 

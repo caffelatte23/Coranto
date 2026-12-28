@@ -1,7 +1,6 @@
 package io.github.caffelatte23.coranto.core
 
 import org.jsoup.nodes.Document
-import java.net.URI
 
 data class PageMeta(
     val image: String?,
@@ -15,7 +14,7 @@ fun pageMeta(doc: Document): PageMeta {
                 .selectFirst(selector)
                 ?.takeIf { it.attr("content").isNotBlank() }
                 ?.absUrl("content")
-                ?.takeIf { it.startsWith("https://") && runCatching { URI(it).host }.getOrNull() != null }
+                ?.takeIf { it.startsWith("https://") }
         }
     val main = doc.selectFirst("article") ?: doc.selectFirst("main") ?: doc.body()
     main.select("script, style, nav, header, footer, aside").remove()
