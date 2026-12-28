@@ -50,18 +50,16 @@ import io.github.caffelatte23.coranto.ui.Swipes
 
 private const val GROUP = 3
 
-/** [onOpen] には、開いた記事と、「次の記事へ」で進む並びを渡す */
 @Composable
 fun SavedScreen(
     state: SavedState,
-    onOpen: (Long, List<Long>) -> Unit,
+    onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
     modifier: Modifier = Modifier,
 ) {
     var done by rememberSaveable { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()
     val cards = if (done) state.done else state.quick + state.long
-    val open: (Long) -> Unit = { id -> onOpen(id, cards.map { it.id }) }
     Column(modifier.fillMaxSize()) {
         BasicText(
             stringResource(R.string.nav_saved),
@@ -81,8 +79,8 @@ fun SavedScreen(
             LazyColumn(Modifier.fillMaxWidth().weight(1f).settle(cards.size, y = 6)) {
                 when {
                     cards.isEmpty() -> item { Empty(done) }
-                    done -> done(state.done, open, swipes)
-                    else -> todo(state, open, swipes)
+                    done -> done(state.done, onOpen, swipes)
+                    else -> todo(state, onOpen, swipes)
                 }
             }
         }
@@ -145,7 +143,7 @@ private fun Empty(
 
 private fun LazyListScope.done(
     cards: List<ArticleCard>,
-    onOpen: (Long) -> Unit,
+    onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
 ) {
     items(cards, key = { it.id }) {
@@ -156,7 +154,7 @@ private fun LazyListScope.done(
 
 private fun LazyListScope.todo(
     state: SavedState,
-    onOpen: (Long) -> Unit,
+    onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
 ) {
     if (state.quick.isNotEmpty()) {
@@ -205,14 +203,14 @@ private fun Section(
 private fun Saved(
     card: ArticleCard,
     shape: FaceShape,
-    onOpen: (Long) -> Unit,
+    onOpen: (ArticleCard) -> Unit,
     note: String,
     swipes: Swipes?,
     modifier: Modifier = Modifier,
     color: Int = faceColors(listOf(card.id)).single(),
 ) {
     SavedSwipe(card, swipes, modifier) {
-        Face(card, shape, CorantoTheme.colors.face(color), { onOpen(card.id) }, it, note = note)
+        Face(card, shape, CorantoTheme.colors.face(color), { onOpen(card) }, it, note = note)
     }
 }
 
@@ -220,7 +218,7 @@ private fun Saved(
 @Composable
 private fun Group(
     cards: List<ArticleCard>,
-    onOpen: (Long) -> Unit,
+    onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
 ) {
     if (cards.size == 1) {

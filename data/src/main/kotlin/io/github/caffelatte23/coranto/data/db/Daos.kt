@@ -102,33 +102,14 @@ abstract class ArticleMarkDao {
 
 /** 一覧（[ArticleCard]）の問い合わせ。[ArticleDao] から使う */
 abstract class ArticleCardDao : ArticleMarkDao() {
-    @Query(
-        "SELECT title FROM article WHERE read_at IS NOT NULL OR saved_at IS NOT NULL " +
-            "ORDER BY MAX(IFNULL(read_at, 0), IFNULL(saved_at, 0)) DESC LIMIT 30",
-    )
-    abstract suspend fun recentTitles(): List<String>
-
     @Query(CARDS + "WHERE (:topic IS NULL OR a.topic = :topic)" + NEWEST + " LIMIT :limit")
     abstract fun cards(
         topic: String?,
         limit: Int,
     ): Flow<List<ArticleCard>>
 
-    /** [id] の記事より後に追加された記事（公開日時の新しい順） */
-    @Query(CARDS + "WHERE a.id > :id" + NEWEST + " LIMIT :limit")
-    abstract fun newerThan(
-        id: Long,
-        limit: Int,
-    ): Flow<List<ArticleCard>>
-
     @Query(CARDS + "WHERE a.saved_at IS NOT NULL ORDER BY a.saved_at DESC")
     abstract fun saved(): Flow<List<ArticleCard>>
-
-    @Query(
-        CARDS + "WHERE a.saved_at IS NOT NULL AND a.read_at IS NULL AND a.minutes BETWEEN 1 AND 5 " +
-            "ORDER BY a.saved_at DESC",
-    )
-    abstract fun shelf(): Flow<List<ArticleCard>>
 
     /** [at] より後（同時刻は含まない）に届いた記事（公開日時の新しい順） */
     @Query(CARDS + "WHERE a.fetched_at > :at" + NEWEST + " LIMIT :limit")
@@ -151,10 +132,6 @@ abstract class ArticleCardDao : ArticleMarkDao() {
 abstract class ArticleDao : ArticleCardDao() {
     @Query("SELECT * FROM article WHERE id = :id")
     abstract fun byId(id: Long): Flow<Article?>
-
-    /** 既読の記事。読んだ状態が変わったことを知るのに使う */
-    @Query("SELECT id FROM article WHERE read_at IS NOT NULL ORDER BY id")
-    abstract fun readIds(): Flow<List<Long>>
 
     @Query("SELECT * FROM article WHERE url_key = :key")
     abstract suspend fun byKey(key: String): Article?

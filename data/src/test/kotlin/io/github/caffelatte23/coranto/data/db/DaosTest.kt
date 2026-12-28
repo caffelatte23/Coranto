@@ -93,19 +93,6 @@ class DaosTest {
         }
 
     @Test
-    fun shelfHasOnlyShortUnreadSaved() =
-        runBlocking {
-            article("short", minutes = 1, savedAt = 1)
-            article("five", minutes = 5, savedAt = 2)
-            article("unknown", savedAt = 3)
-            article("long", minutes = 6, savedAt = 4)
-            article("read", minutes = 3, savedAt = 5, readAt = 5)
-            article("unsaved", minutes = 3)
-
-            assertEquals(listOf("five", "short"), articles.shelf().first().map { it.title })
-        }
-
-    @Test
     fun savedIsOrderedBySavedAt() =
         runBlocking {
             article("later", publishedAt = 1, savedAt = 2)
@@ -116,14 +103,12 @@ class DaosTest {
         }
 
     @Test
-    fun newerThanAndArrivedSinceExcludeTheBoundary() =
+    fun arrivedSinceExcludesTheBoundary() =
         runBlocking {
-            val a = article("a", publishedAt = 3, fetchedAt = 10)
+            article("a", publishedAt = 3, fetchedAt = 10)
             article("b", publishedAt = 1, fetchedAt = 20)
             article("c", publishedAt = 2, fetchedAt = 30)
 
-            assertEquals(listOf("c", "b"), articles.newerThan(a, 10).first().map { it.title })
-            assertEquals(listOf("c"), articles.newerThan(a, 1).first().map { it.title })
             assertEquals(listOf("c", "b"), articles.arrivedSince(10, 10).map { it.title })
             assertEquals(listOf("c"), articles.arrivedSince(10, 1).map { it.title })
         }
@@ -195,17 +180,6 @@ class DaosTest {
             articles.deleteOld(2)
 
             assertEquals(listOf("edge", "saved"), titles())
-        }
-
-    @Test
-    fun recentTitlesUsesLatestOfReadOrSaved() =
-        runBlocking {
-            article("read", readAt = 2)
-            article("both", readAt = 1, savedAt = 3)
-            article("saved", savedAt = 1)
-            article("neither")
-
-            assertEquals(listOf("both", "read", "saved"), articles.recentTitles())
         }
 
     @Test

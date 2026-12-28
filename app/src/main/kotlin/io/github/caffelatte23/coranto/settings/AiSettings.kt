@@ -11,14 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,64 +32,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
-import io.github.caffelatte23.coranto.data.Settings
-import io.github.caffelatte23.coranto.data.digest.StopReason
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Sheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private const val LIMIT = 500
-
-private enum class Editor { Enable, Key, Interest }
-
 @Composable
 internal fun AiSettings(
-    settings: Settings,
     hasKey: Boolean,
-    onToggle: (Boolean) -> Unit,
-    onInterest: (String) -> Unit,
-    reason: StopReason? = null,
-    onSave: suspend (String, Boolean) -> Unit,
+    onSave: suspend (String) -> Unit,
 ) {
-    var editor by remember { mutableStateOf<Editor?>(null) }
-
-    SwitchRow(stringResource(R.string.ai_digest), settings.aiOn && hasKey, { on ->
-        if (on && !hasKey) editor = Editor.Enable else onToggle(on)
-    })
-    if (reason != null) FailureNote(reason)
+    var editing by remember { mutableStateOf(false) }
     val status = if (hasKey) R.string.ai_set else R.string.ai_unset
-    ValueRow(stringResource(R.string.ai_key), stringResource(status), { editor = Editor.Key })
-    ValueRow(stringResource(R.string.ai_interest), "", { editor = Editor.Interest }, note = settings.interest)
-    val close = { editor = null }
-    when (editor) {
-        Editor.Enable, Editor.Key -> {
-            ApiKeyScreen(close) { value ->
-                onSave(value, editor == Editor.Enable)
-            }
-        }
-
-        Editor.Interest -> {
-            InterestScreen(settings.interest, close, onInterest)
-        }
-
-        null -> {}
-    }
-}
-
-@Composable
-private fun FailureNote(reason: StopReason) {
-    val message =
-        when (reason) {
-            StopReason.Key -> R.string.ai_check_key
-            StopReason.Billing -> R.string.ai_check_billing
-            StopReason.Bad -> R.string.ai_check_limit
-        }
-    BasicText(
-        stringResource(message),
-        Modifier.padding(vertical = 8.dp),
-        CorantoTheme.type.meta.copy(color = CorantoTheme.colors.ink, fontSize = 13.sp, lineHeight = 21.sp),
-    )
+    ValueRow(stringResource(R.string.ai_key), stringResource(status), { editing = true })
+    if (editing) ApiKeyScreen({ editing = false }, onSave)
 }
 
 @Composable
@@ -135,34 +87,6 @@ private fun ApiKeyScreen(
                     saving = false
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun InterestScreen(
-    initial: String,
-    onClose: () -> Unit,
-    save: (String) -> Unit,
-) {
-    val field = remember { TextFieldState(initial) }
-    Sheet(onClose) {
-        val colors = CorantoTheme.colors
-        val label = stringResource(R.string.ai_interest)
-        EditorTitle(label)
-        BasicTextField(
-            state = field,
-            modifier = Modifier.editorField(label),
-            decorator = padded,
-            textStyle = CorantoTheme.type.meta.copy(color = colors.ink, fontSize = 16.sp),
-            cursorBrush = SolidColor(colors.ink),
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
-            inputTransformation = InputTransformation.maxLengthTrim(LIMIT),
-        )
-        BasicText("${field.text.length} / $LIMIT", style = CorantoTheme.type.meta.copy(color = colors.mut))
-        EditorButtons(onClose, true) {
-            save(field.text.toString())
-            onClose()
         }
     }
 }

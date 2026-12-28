@@ -35,3 +35,7 @@ fun Meta(
         style = CorantoTheme.type.meta.copy(color = color),
     )
 }
+
+/** 時刻の代わりに出す読む時間。わからなければ空 */
+@Composable
+fun aboutMinutes(card: ArticleCard): String = card.minutes?.let { stringResource(R.string.saved_minutes, it) }.orEmpty()

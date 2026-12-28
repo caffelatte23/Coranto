@@ -5,7 +5,6 @@ import kotlin.math.min
 data class Item(
     val id: Long,
     val title: String,
-    val digest: Boolean = false,
 )
 
 sealed interface Block {
@@ -61,15 +60,10 @@ private const val TRIO = 3 // 長い面1つと小さい面2つ
 private const val COLORS = 5
 
 /** 小さい面（1行に全角10字）で5行以上になるか。半角は0.55字と数える */
-private fun Item.isLong() = !digest && title.sumOf { if (it.code <= Byte.MAX_VALUE) HALF else 1.0 } > LONG
+private fun Item.isLong() = title.sumOf { if (it.code <= Byte.MAX_VALUE) HALF else 1.0 } > LONG
 
-fun frontPage(
-    items: List<Item>,
-    digest: Item? = null,
-): List<Block> {
-    if (items.isEmpty()) return listOfNotNull(digest?.let { Block.Wide(it) })
+fun frontPage(items: List<Item>): List<Block> {
     val q = items.toMutableList()
-    if (digest != null) q.add(min(2, q.size), digest)
     val out = mutableListOf<Block>()
     var sheet = 0
     while (q.isNotEmpty()) {

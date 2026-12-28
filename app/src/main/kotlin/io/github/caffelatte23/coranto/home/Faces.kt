@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import io.github.caffelatte23.coranto.data.db.ArticleCard
-import io.github.caffelatte23.coranto.reader.anchor
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 
 /** 紙面の1つの面。面全体が1つの押せる要素になる。[color] は画像の下と、画像がないときの地の色 */
@@ -60,7 +59,6 @@ fun Face(
         }
     val face =
         modifier
-            .anchor(card.id)
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)
             .savedMark(marked(card, note))
@@ -71,7 +69,6 @@ fun Face(
         FaceShape.Small -> SmallFace(card, now, face.background(color), note)
         FaceShape.Wide -> WideFace(card, color, image, now, face, note)
         FaceShape.Headline -> HeadlineFace(card, now, face)
-        FaceShape.Shelf -> ShelfFace(card, color, image, note.orEmpty(), face)
     }
 }
 
@@ -180,24 +177,6 @@ private fun HeadlineFace(
     }
 }
 
-@Composable
-private fun ShelfFace(
-    card: ArticleCard,
-    color: Color,
-    image: (@Composable (Modifier) -> Unit)?,
-    note: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = CorantoTheme.colors
-    Column(modifier) {
-        val size = Modifier.fillMaxWidth().height(96.dp)
-        if (image == null) Box(size.background(color)) else image(size)
-        val style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp)
-        Title(card, style, Modifier.padding(top = 8.dp, bottom = 4.dp))
-        Meta(card, 0, colors.mut, note)
-    }
-}
-
 /** 新着の1列の1行 */
 @Composable
 fun FreshRow(
@@ -208,7 +187,6 @@ fun FreshRow(
 ) {
     Column(
         modifier
-            .anchor(card.id)
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onOpen)

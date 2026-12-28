@@ -53,7 +53,6 @@ class RefreshTest {
                 articles,
                 MutableStateFlow(Settings()),
                 HomeRefresh(db.sourceDao(), fetch, { id, count -> app.getString(id, count) }, { clock }),
-                db.digestDao(),
             ),
         )
 
@@ -115,7 +114,7 @@ class RefreshTest {
         }
 
     @Test
-    fun refreshClosesBeforeDigest() =
+    fun refreshClosesBeforeCleanup() =
         runBlocking {
             add(1, 1)
             val model =

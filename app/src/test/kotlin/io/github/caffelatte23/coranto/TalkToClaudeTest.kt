@@ -1,4 +1,4 @@
-package io.github.caffelatte23.coranto.reader
+package io.github.caffelatte23.coranto
 
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper

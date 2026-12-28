@@ -131,7 +131,6 @@ internal fun ValueRow(
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    note: String = "",
 ) {
     val colors = CorantoTheme.colors
     Column(modifier) {
@@ -140,16 +139,7 @@ internal fun ValueRow(
             Arrangement.spacedBy(10.dp),
             Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                BasicText(label, style = rowStyle())
-                if (note.isNotBlank()) {
-                    BasicText(
-                        note,
-                        Modifier.padding(top = 2.dp),
-                        rowStyle().copy(color = colors.mut, fontSize = 13.sp, lineHeight = 21.sp),
-                    )
-                }
-            }
+            BasicText(label, Modifier.weight(1f).padding(vertical = 10.dp), rowStyle())
             if (value.isNotEmpty()) {
                 BasicText(value, style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp))
             }

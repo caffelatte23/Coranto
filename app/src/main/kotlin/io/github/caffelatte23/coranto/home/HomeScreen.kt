@@ -60,7 +60,6 @@ import io.github.caffelatte23.coranto.core.Item
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.core.faceColors
 import io.github.caffelatte23.coranto.core.items
-import io.github.caffelatte23.coranto.reader.revealing
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
@@ -76,7 +75,6 @@ fun Home(
     onOpen: (Long) -> Unit,
     swipes: Swipes?,
     modifier: Modifier = Modifier,
-    onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
@@ -88,7 +86,6 @@ fun Home(
         onOpen = onOpen,
         modifier = modifier,
         now = now,
-        onShowAll = onShowAll,
         onSettings = onSettings,
         onRefresh = onRefresh,
         swipes = swipes,
@@ -115,7 +112,6 @@ fun HomeScreen(
     swipes: Swipes?,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
-    onShowAll: () -> Unit = {},
     onSettings: () -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
@@ -124,20 +120,12 @@ fun HomeScreen(
     val holder = rememberSaveableStateHolder()
     val tabScroll = rememberScrollState()
     val press = rememberPress(state.refreshing, onRefresh)
-    val entrance = rememberEntrance(state.blocks.isNotEmpty())
-    val order = state.blocks.flatMap { it.items }.map { it.id }
     val side = if (rememberForward(state)) SIDE else -SIDE
     val moved = Modifier.settle(state.tab.key, x = side)
     holder.SaveableStateProvider(state.tab.key) {
         // 分野ごとに、スクロールした位置を残す
         val list = rememberLazyListState()
-        // ロゴ・分野・刷る帯・届いた記事・余白の次から、紙面が並ぶ
-        val faces =
-            modifier.fillMaxSize().nestedScroll(press).revealing(list) { id ->
-                val index = state.blocks.indexOfFirst { block -> block.items.any { it.id == id } }
-                if (index < 0) index else index + HEADER
-            }
-        LazyColumn(faces, list, PaddingValues(bottom = 28.dp)) {
+        LazyColumn(modifier.fillMaxSize().nestedScroll(press), list, PaddingValues(bottom = 28.dp)) {
             item { Logo(onSettings, onRefresh) }
             stickyHeader { Tabs(state.tabs, state.tab, onSelect, tabScroll) }
             item { PressPanel(press, state.refreshing) }
@@ -159,21 +147,16 @@ fun HomeScreen(
             }
             if (state.blocks.isEmpty()) item { Empty(state.firstFetching) }
             itemsIndexed(state.blocks) { index, block ->
-                // 棚は地の色を画面の端まで敷く
-                if (block == Block.Shelf && state.shelf.isNotEmpty()) {
-                    Shelf(state.shelf, onOpen, onShowAll)
-                    return@itemsIndexed
-                }
                 val nudge = if (index == 0 && swipes != null) Modifier.nudged(swipes) else Modifier
                 Box(nudge.then(moved).padding(horizontal = 16.dp)) {
                     if (state.tab == HomeTab.Fresh && block is Block.Headline) {
                         val card = state.cards.getValue(block.item.id)
                         Column {
-                            HomeSwipe(card, swipes, entrance(index)) { FreshRow(card, { onOpen(card.id) }, now, it) }
+                            HomeSwipe(card, swipes) { FreshRow(card, { onOpen(card.id) }, now, it) }
                             Hairline()
                         }
                     } else {
-                        BlockView(block, state, onOpen, now, swipes) { entrance(order.indexOf(it)) }
+                        BlockView(block, state, onOpen, now, swipes)
                     }
                 }
             }
@@ -188,7 +171,6 @@ private fun BlockView(
     onOpen: (Long) -> Unit,
     now: Long,
     swipes: Swipes?,
-    entrance: (Long) -> Modifier = { Modifier },
 ) {
     val colors = CorantoTheme.colors
 
@@ -199,12 +181,8 @@ private fun BlockView(
         color: Int,
         modifier: Modifier = Modifier,
     ) {
-        if (item.digest) {
-            DigestFace(item.title, { onOpen(item.id) }, modifier.then(entrance(item.id)))
-            return
-        }
         val card = state.cards.getValue(item.id)
-        HomeSwipe(card, swipes, modifier.then(entrance(item.id))) {
+        HomeSwipe(card, swipes, modifier) {
             Face(card, shape, colors.face(color), { onOpen(card.id) }, it, now)
         }
     }
@@ -275,7 +253,7 @@ private fun BlockView(
             Single(block.item, FaceShape.Headline, 16.dp)
         }
 
-        // 棚に出す記事がないときは、余白だけを空ける
+        // 1枚目の区切りは、余白を空ける
         Block.Shelf -> {
             Spacer(Modifier.height(24.dp))
         }
@@ -375,7 +353,6 @@ private fun Empty(fetching: Boolean) {
 }
 
 private const val SIDE = 16
-private const val HEADER = 5
 
 private fun Modifier.nudged(swipes: Swipes) =
     offset {

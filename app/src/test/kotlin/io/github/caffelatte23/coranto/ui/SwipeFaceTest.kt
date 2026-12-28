@@ -26,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
 import io.github.caffelatte23.coranto.ArticleActions
 import io.github.caffelatte23.coranto.ComponentActivityRule
-import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.CorantoDb
@@ -71,7 +70,7 @@ class SwipeFaceTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val snack = SnackState()
     private val swipes =
-        Swipes(ArticleActions(articles, BodyLoader(okhttp3.OkHttpClient(), articles), scope) { 9L }, snack, FlyState())
+        Swipes(ArticleActions(articles, scope) { 9L }, snack)
 
     @After
     fun close() {
@@ -240,40 +239,13 @@ class SwipeFaceTest {
         assertEquals(emptyList<String>(), actionLabels())
     }
 
-    private fun hasActions(title: String) =
-        compose
-            .onNodeWithText(
-                title,
-                substring = true,
-            ).fetchSemanticsNode()
-            .config
-            .contains(SemanticsActions.CustomActions)
-
-    @Test
-    fun shelfDoesNotSwipe() {
-        show {
-            HomeScreen(
-                HomeState(
-                    tabs = listOf(HomeTab.Top),
-                    blocks = listOf(io.github.caffelatte23.coranto.core.Block.Shelf),
-                    shelf = listOf(card(1, savedAt = 1, title = "棚の記事")),
-                ),
-                {},
-                {},
-                swipes = swipes,
-            )
-        }
-
-        assertEquals(false, hasActions("棚の記事"))
-    }
-
     @Test
     fun savedListOffersReadAndRemove() {
         val id = insert(savedAt = 5)
         show {
             SavedScreen(
                 SavedState(emptyList(), listOf(card(id, savedAt = 5)), emptyList()),
-                { _, _ -> },
+                {},
                 swipes = swipes,
             )
         }

@@ -17,7 +17,7 @@ import io.github.caffelatte23.coranto.theme.CorantoTheme
 
 private const val NOTCH = 0.72f
 
-/** note があるのは棚と保存一覧。時刻の代わりに出し、保存の印は付けない */
+/** note があるのは保存一覧。時刻の代わりに出し、保存の印は付けない */
 internal fun marked(
     card: ArticleCard,
     note: String? = null,

@@ -21,7 +21,6 @@ private const val STEP = 275
 class Swipes(
     val actions: ArticleActions,
     val snack: SnackState,
-    val fly: FlyState,
 ) {
     /** 一番上の面の横のずれ（dp） */
     val nudge = Animatable(0f)
@@ -34,10 +33,9 @@ class Swipes(
     fun action(
         label: String,
         done: String,
-        flies: Boolean = false,
         vanishes: Boolean = false,
         change: suspend ArticleActions.() -> Undo,
-    ) = SwipeAction(label, flies, vanishes) {
+    ) = SwipeAction(label, vanishes) {
         withContext(NonCancellable) { snack.show(done, actions.change()) }
     }
 }
@@ -57,10 +55,9 @@ fun HomeSwipe(
     val mark = stringResource(if (read) R.string.swipe_unread else R.string.swipe_read)
     val markDone = stringResource(if (read) R.string.snack_unread else R.string.snack_read)
     SwipeFace(
-        right = swipes?.action(save, saveDone, flies = !saved) { save(card.id, !saved) },
+        right = swipes?.action(save, saveDone) { save(card.id, !saved) },
         left = swipes?.action(mark, markDone) { read(card.id, !read) },
         modifier = modifier,
-        fly = swipes?.fly,
         content = content,
     )
 }

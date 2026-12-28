@@ -30,7 +30,6 @@ dependencies {
     api(libs.okhttp)
     implementation(libs.rssparser)
     implementation(libs.jsoup)
-    implementation(libs.readability4j)
     implementation(libs.serialization.json)
     implementation(libs.work.runtime)
     api(libs.room.runtime)

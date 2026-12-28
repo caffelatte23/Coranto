@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -23,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -81,8 +81,7 @@ class MainScreenSwipeTest {
         }
     }
 
-    // 記事を開くと、戻るボタンが出る
-    private fun opened() = compose.onAllNodesWithContentDescription("戻る").fetchSemanticsNodes().isNotEmpty()
+    private fun opened() = shadowOf(compose.activity).nextStartedActivity != null
 
     // 空の紙面の文にも「記事」が入るので、題名は丸ごとで探す
     private fun titled(title: String) = compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
@@ -217,17 +216,6 @@ class MainScreenSwipeTest {
 
         assertEquals(true, shown("届いた一"))
         assertEquals(true, shown("届いた二"))
-    }
-
-    @Test
-    fun nextFromAnArrivedArticleFollowsThePage() {
-        pullWithTwoArrivals()
-        compose.onNodeWithText("届いた二").performClick()
-        waitFor { opened() }
-
-        compose.onNodeWithText("次の記事へ").performClick()
-
-        waitFor { shown("届いた一") }
     }
 
     @Test

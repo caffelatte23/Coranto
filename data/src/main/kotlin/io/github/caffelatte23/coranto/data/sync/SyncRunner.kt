@@ -9,9 +9,7 @@ import io.github.caffelatte23.coranto.data.body.plainText
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleSource
 import io.github.caffelatte23.coranto.data.db.CorantoDb
-import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.data.db.Source
-import io.github.caffelatte23.coranto.data.digest.DigestMaker
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedEntry
 import io.github.caffelatte23.coranto.data.feed.FeedParser
@@ -34,7 +32,6 @@ import java.util.concurrent.TimeUnit
 data class SyncResult(
     val newIds: List<Long>,
     val notifyIds: List<Long>,
-    val digest: Digest? = null,
 )
 
 private val empty = SyncResult(emptyList(), emptyList())
@@ -47,7 +44,6 @@ class SyncRunner(
     private val client: FeedClient,
     private val parser: FeedParser,
     private val clock: () -> Long,
-    private val digestMaker: DigestMaker? = null,
 ) {
     private val sources = db.sourceDao()
     private val articles = db.articleDao()
@@ -71,16 +67,11 @@ class SyncRunner(
         onFetched(result)
         val now = clock()
         val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
-        val digest =
-            runCatching { digestMaker?.makeIfDue(local) }
-                .onFailure {
-                    if (it is CancellationException || it is Error) throw it
-                }.getOrNull()
         mutex.withLock {
             articles.deleteOld(now - retention)
             db.digestDao().deleteBefore(local.toLocalDate().minusDays(DAYS).toString())
         }
-        return result.copy(digest = digest)
+        return result
     }
 
     suspend fun runOne(sourceId: Long): SyncResult =

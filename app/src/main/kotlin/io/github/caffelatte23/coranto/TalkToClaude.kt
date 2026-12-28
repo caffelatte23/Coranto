@@ -1,9 +1,8 @@
-package io.github.caffelatte23.coranto.reader
+package io.github.caffelatte23.coranto
 
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import io.github.caffelatte23.coranto.R
 
 fun Context.talkIntent(
     title: String,
