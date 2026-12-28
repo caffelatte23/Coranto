@@ -63,7 +63,7 @@ interface SourceDao : SourceStateDao {
     suspend fun delete(id: Long)
 }
 
-// 本文は重いので一覧では読まない。出典の名前は最初に登録したソースのもの
+// 出典の名前は最初に登録したソースのもの
 private const val CARDS =
     """SELECT a.id, a.url, a.title, a.summary, a.image_url, a.topic, a.minutes,
          a.published_at, a.fetched_at, a.read_at, a.saved_at,
@@ -150,11 +150,25 @@ abstract class ArticleDao : ArticleCardDao() {
     @Insert
     abstract suspend fun insert(article: Article): Long
 
-    @Query("UPDATE article SET body = :body, minutes = :minutes WHERE id = :id")
-    abstract suspend fun setBody(
+    @Query(
+        """SELECT id, url FROM article
+           WHERE page_checked_at IS NULL AND (image_url IS NULL OR saved_at IS NOT NULL)
+           ORDER BY saved_at IS NULL, published_at DESC LIMIT :limit""",
+    )
+    abstract suspend fun pagesToCheck(limit: Int): List<PageTarget>
+
+    @Query("SELECT id, url FROM article WHERE id = :id AND page_checked_at IS NULL")
+    abstract suspend fun pageOf(id: Long): PageTarget?
+
+    @Query(
+        """UPDATE article SET image_url = COALESCE(image_url, :image),
+           minutes = COALESCE(:minutes, minutes), page_checked_at = :at WHERE id = :id""",
+    )
+    abstract suspend fun setPage(
         id: Long,
-        body: String,
-        minutes: Int,
+        image: String?,
+        minutes: Int?,
+        at: Long,
     )
 
     /** 公開日時が [limit]（エポックミリ秒）より前の、保存していない記事を消す */
@@ -182,22 +196,6 @@ interface ArticleSourceDao {
     /** 同じ出典や同じ entryId があれば例外にするので、先に [find] と [exists] で確かめる */
     @Insert
     suspend fun insert(link: ArticleSource)
-}
-
-@Dao
-interface DigestDao {
-    @Query("SELECT * FROM digest WHERE day = :day")
-    fun byDay(day: String): Flow<Digest?>
-
-    @Query("SELECT * FROM digest ORDER BY day DESC LIMIT 1")
-    suspend fun latest(): Digest?
-
-    /** 同じ day があれば例外にする。先に [byDay] で確かめる */
-    @Insert
-    suspend fun insert(digest: Digest)
-
-    @Query("DELETE FROM digest WHERE day < :day")
-    suspend fun deleteBefore(day: String)
 }
 
 @Dao

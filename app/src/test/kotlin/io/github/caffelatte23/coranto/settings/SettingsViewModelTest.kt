@@ -4,8 +4,8 @@ import androidx.room.Room
 import io.github.caffelatte23.coranto.TestViewModels
 import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.data.ThemeChoice
 import io.github.caffelatte23.coranto.data.db.CorantoDb
-import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -95,16 +95,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun choosingLightThemeInDarkTurnsOffFollow() {
-        val settings = after({ choose(ThemeName.Std, systemDark = true) }) { it }
-
-        assertEquals("std" to false, settings.theme to settings.followDark)
-    }
-
-    @Test
-    fun choosingInLightKeepsFollow() {
-        val settings = after({ choose(ThemeName.Vivid, systemDark = false) }) { it }
-
-        assertEquals("vivid" to true, settings.theme to settings.followDark)
+    fun choosingLightSavesChoice() {
+        assertEquals(ThemeChoice.Light, after({ choose(ThemeChoice.Light) }) { it.theme })
     }
 }

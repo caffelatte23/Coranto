@@ -2,9 +2,9 @@ package io.github.caffelatte23.coranto.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.SettingStore
 import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.data.ThemeChoice
 import io.github.caffelatte23.coranto.data.db.SourceDao
 import io.github.caffelatte23.coranto.data.feed.writeOpml
 import io.github.caffelatte23.coranto.sources.OpmlNotice
@@ -28,21 +28,11 @@ fun themeOf(
     settings: Settings,
     systemDark: Boolean,
 ): ThemeName =
-    if (settings.followDark && systemDark) {
-        ThemeName.Dark
-    } else {
-        ThemeName.entries.first { it.name.equals(settings.theme, ignoreCase = true) }
+    when (settings.theme) {
+        ThemeChoice.System -> if (systemDark) ThemeName.Dark else ThemeName.Std
+        ThemeChoice.Light -> ThemeName.Std
+        ThemeChoice.Dark -> ThemeName.Dark
     }
-
-/** 端末がダークのときに明るいテーマを選んだら、合わせるのをやめないと画面が変わらない */
-fun Settings.choose(
-    theme: ThemeName,
-    systemDark: Boolean,
-): Settings =
-    copy(
-        theme = theme.name.lowercase(),
-        followDark = followDark && !(systemDark && theme != ThemeName.Dark),
-    )
 
 class SettingsViewModel(
     private val store: SettingStore,
@@ -52,20 +42,13 @@ class SettingsViewModel(
 ) : ViewModel() {
     val settings = store.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP), null)
 
-    fun choose(
-        theme: ThemeName,
-        systemDark: Boolean,
-    ) = change { it.choose(theme, systemDark) }
-
-    fun setFollowDark(on: Boolean) = change { it.copy(followDark = on) }
+    fun choose(theme: ThemeChoice) = change { it.copy(theme = theme) }
 
     fun cycleTextSize() = change { it.copy(textSize = sizes.after(it.textSize)) }
 
     fun cycleInterval() = change { it.copy(intervalMin = intervals.after(it.intervalMin)) }
 
     fun setWifiOnly(on: Boolean) = change { it.copy(wifiOnly = on) }
-
-    fun cycleNotification() = change { it.copy(notify = NotifyMode.entries.after(it.notify)) }
 
     private val mutableNotice = MutableStateFlow<OpmlNotice?>(null)
     val notice: StateFlow<OpmlNotice?> = mutableNotice.asStateFlow()

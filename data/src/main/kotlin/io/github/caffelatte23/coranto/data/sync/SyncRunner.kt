@@ -4,8 +4,6 @@ import androidx.room.withTransaction
 import io.github.caffelatte23.coranto.core.minutesOf
 import io.github.caffelatte23.coranto.core.topicOf
 import io.github.caffelatte23.coranto.core.urlKey
-import io.github.caffelatte23.coranto.data.body.cleanBody
-import io.github.caffelatte23.coranto.data.body.plainText
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleSource
 import io.github.caffelatte23.coranto.data.db.CorantoDb
@@ -25,8 +23,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import java.time.Instant
-import java.time.ZoneId
+import org.jsoup.Jsoup
 import java.util.concurrent.TimeUnit
 
 data class SyncResult(
@@ -66,10 +63,8 @@ class SyncRunner(
             }
         onFetched(result)
         val now = clock()
-        val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         mutex.withLock {
             articles.deleteOld(now - retention)
-            db.digestDao().deleteBefore(local.toLocalDate().minusDays(DAYS).toString())
         }
         return result
     }
@@ -156,17 +151,15 @@ private fun FeedEntry.toArticle(
     now: Long,
     hatena: Boolean,
 ): Article {
-    val body = if (hatena) null else content?.let { cleanBody(it, url) }
-    val text = body?.let(::plainText)?.takeUnless(omission::containsMatchIn)
+    val text = if (hatena) null else content?.let { Jsoup.parseBodyFragment(it).text() }
     return Article(
         urlKey = key,
         url = url,
         title = title,
         summary = summary,
-        body = body.takeIf { text != null },
         imageUrl = imageUrl,
         topic = topic ?: topicOf(title, tags)?.name,
-        minutes = text?.let(::minutesOf),
+        minutes = text?.takeUnless(omission::containsMatchIn)?.length?.let(::minutesOf),
         publishedAt = published,
         fetchedAt = now,
     )
