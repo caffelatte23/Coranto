@@ -233,20 +233,6 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun rebuildWaitsWhileAnArticleIsOpen() {
-        add(1)
-        main()
-        waitFor("記事1")
-        compose.onNodeWithText("記事1").performClick()
-        compose.waitForIdle()
-
-        container.firstFetch.value = FirstFetch.Finished
-        compose.waitForIdle()
-
-        assertEquals(FirstFetch.Finished, container.firstFetch.value)
-    }
-
-    @Test
     fun hintIsShownOnceWithTheFirstPage() {
         container.showHint.value = true
         add(1)

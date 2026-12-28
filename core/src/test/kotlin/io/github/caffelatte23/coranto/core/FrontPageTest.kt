@@ -4,8 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FrontPageTest {
-    private val digest = Item(id = 1000, title = "今日のまとめ", digest = true)
-
     private fun item(id: Long) = Item(id, "記事$id")
 
     private fun items(count: Int) = (1L..count).map(::item)
@@ -15,10 +13,8 @@ class FrontPageTest {
     @Test
     fun keepsEveryItemOnce() {
         for (count in 0..60) {
-            for (extra in listOf(null, digest)) {
-                val shown = frontPage(items(count), extra).flatMap { it.items }
-                assertEquals(items(count) + listOfNotNull(extra), shown.sortedBy { it.id })
-            }
+            val shown = frontPage(items(count)).flatMap { it.items }
+            assertEquals(items(count), shown.sortedBy { it.id })
         }
     }
 
@@ -46,11 +42,6 @@ class FrontPageTest {
     }
 
     @Test
-    fun digestIsThird() {
-        assertEquals(Block.TallLeft(item(2), digest, item(3)), frontPage(items(5), digest)[1])
-    }
-
-    @Test
     fun longTitleMovesToWide() {
         val long = "あ".repeat(41)
         val page = frontPage(withThird(long))
@@ -62,11 +53,6 @@ class FrontPageTest {
     fun asciiCountsLess() {
         assertEquals(Block.Wide(item(5)), frontPage(withThird("a".repeat(72)))[2])
         assertEquals(Block.Wide(Item(3, "a".repeat(73))), frontPage(withThird("a".repeat(73)))[2])
-    }
-
-    @Test
-    fun emptyWithDigest() {
-        assertEquals(listOf(Block.Wide(digest)), frontPage(emptyList(), digest))
     }
 
     @Test

@@ -32,7 +32,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -78,10 +77,8 @@ private val Narrow = 200.dp
 
 fun swipeLimit(width: Dp): Dp = min(width * SHARE, Limit)
 
-/** [flies] は、決まったら面が「あとで読む」へ飛ぶ */
 data class SwipeAction(
     val label: String,
-    val flies: Boolean = false,
     val vanishes: Boolean = false,
     val run: suspend () -> Unit,
 )
@@ -91,7 +88,6 @@ private class SwipeState(
     private val scope: CoroutineScope,
     val right: State<SwipeAction?>,
     val left: State<SwipeAction?>,
-    private val fly: FlyState?,
     val layer: GraphicsLayer,
 ) {
     val offset = Animatable(0f)
@@ -107,8 +103,6 @@ private class SwipeState(
         if (leaving) return
         leaving = swipe && action.vanishes
         scope.launch {
-            val bounds = placed?.takeIf { it.isAttached }?.boundsInRoot()
-            if (action.flies && fly != null && bounds != null) fly.launch(layer.toImageBitmap(), bounds)
             try {
                 if (leaving) {
                     animate(0f, 1f, animationSpec = tween(VANISH, easing = fade)) { value, _ -> gone = value }
@@ -193,14 +187,13 @@ fun SwipeFace(
     right: SwipeAction?,
     left: SwipeAction?,
     modifier: Modifier = Modifier,
-    fly: FlyState? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val toRight = rememberUpdatedState(right)
     val toLeft = rememberUpdatedState(left)
     val layer = rememberGraphicsLayer()
-    val state = remember(scope, fly, layer) { SwipeState(scope, toRight, toLeft, fly, layer) }
+    val state = remember(scope, layer) { SwipeState(scope, toRight, toLeft, layer) }
     val haptic by rememberUpdatedState(LocalHapticFeedback.current)
     val window by rememberUpdatedState(LocalWindowInfo.current)
     val colors = CorantoTheme.colors

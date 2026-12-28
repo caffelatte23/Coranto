@@ -15,7 +15,6 @@ import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.caffelatte23.coranto.data.db.Article
-import io.github.caffelatte23.coranto.data.db.Digest
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +26,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
 
 /** TalkBack が使う情報（セマンティクス）だけで、座標を使わずに操作する */
 @RunWith(RobolectricTestRunner::class)
@@ -64,16 +62,11 @@ class A11yTest {
                     urlKey = "$i",
                     url = "https://example.com/$i",
                     title = "記事$i",
-                    body = "<p>本文$i</p>",
                     publishedAt = now - i,
                     fetchedAt = now - i,
                 ),
             )
         }
-        val items = """[{"id":1,"title":"記事1","url":"https://example.com/1","why":"選んだ理由"}]"""
-        app.container.db
-            .digestDao()
-            .insert(Digest("${LocalDate.now()}", "まとめの題", "まとめの前書き", items, now))
     }
 
     private fun named(name: String) = hasText(name) or hasContentDescription(name)
@@ -161,15 +154,10 @@ class A11yTest {
         // 引いて更新は、操作メニューからもできる
         assertEquals(true, actions("Coranto").contains("新しい紙面を刷る"))
         click("記事1")
-        waitFor("本文1")
-        audit("記事")
-        click("あとで読む")
+        compose.waitUntil(30_000) { texts("記事1").any { "既読" in it } }
+        choose("記事2", "保存")
         waitFor("あとで読むに保存しました")
         audit("通知の帯")
-        click("次の記事へ")
-        waitFor("本文2")
-        click("戻る")
-        waitFor("Coranto")
         choose("記事3", "既読")
         compose.waitUntil(30_000) { texts("記事3").any { "既読" in it } }
         // 見出し、出典、時刻、既読の順に1つで読まれる
@@ -180,21 +168,20 @@ class A11yTest {
         waitFor("記事4")
         audit("新着")
         click("トップ")
-        click("まとめの題")
-        waitFor("まとめの前書き")
-        audit("まとめ")
-        click("戻る")
     }
 
     private fun readLater() {
         click("あとで読む")
         waitFor("読んだ")
+        waitFor("記事2")
         audit("あとで読む")
-        // 次の記事へ進んで読み終えた記事は「読んだ」にある。操作メニューから外せる
+        // 開いた記事は「読んだ」に移る。操作メニューから外せる
+        click("記事2")
+        waitFor("とっておいた記事はありません")
         click("読んだ")
-        waitFor("記事1")
+        waitFor("記事2")
         audit("読んだ")
-        choose("記事1", "外す")
+        choose("記事2", "外す")
         waitFor("まだ読み終えた記事はありません")
     }
 
@@ -220,10 +207,6 @@ class A11yTest {
         click("APIキー")
         waitFor("キャンセル")
         audit("APIキー")
-        click("キャンセル")
-        click("興味のメモ")
-        waitFor("キャンセル")
-        audit("興味のメモ")
         click("キャンセル")
         click("テーマ")
         waitFor("くっきり")

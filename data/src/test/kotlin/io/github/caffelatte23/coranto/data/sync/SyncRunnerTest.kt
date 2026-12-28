@@ -1,7 +1,6 @@
 package io.github.caffelatte23.coranto.data.sync
 
 import androidx.room.Room
-import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Digest
@@ -209,26 +208,6 @@ class SyncRunnerTest {
                 assertNull(article.body)
                 assertNull(article.minutes)
             }
-        }
-
-    @Test fun openingAnExcerptFetchesTheOriginalPage() =
-        runBlocking {
-            source()
-            val excerpt = "文".repeat(240) + "…"
-            feed("""{"url":"/original","content_html":"<p>$excerpt</p>"}""")
-            val id = sync.run().newIds.single()
-            val text = "新聞を読みました。".repeat(60)
-            server.enqueue(MockResponse.Builder().body("<article><p>$text</p></article>").build())
-            assertTrue(BodyLoader(http, articles).ensure(id))
-            assertEquals(2, server.requestCount)
-            assertTrue(
-                articles
-                    .byId(id)
-                    .first()
-                    ?.body
-                    .orEmpty()
-                    .contains(text),
-            )
         }
 
     @Test fun ignoresHatenaContent() =

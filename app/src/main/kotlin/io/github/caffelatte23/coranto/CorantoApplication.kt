@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import io.github.caffelatte23.coranto.data.NotifyMode
 import io.github.caffelatte23.coranto.data.Settings
-import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.data.sync.SyncHost
 import io.github.caffelatte23.coranto.data.sync.SyncResult
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
@@ -18,10 +17,7 @@ class CorantoApplication :
     val container by lazy { Container(this) }
     override val syncRunner: SyncRunner get() = container.syncRunner
 
-    override suspend fun onSynced(
-        result: SyncResult,
-        digest: Digest?,
-    ) {
+    override suspend fun onSynced(result: SyncResult) {
         val mode =
             container.settingStore.settings
                 .first()
@@ -32,7 +28,7 @@ class CorantoApplication :
             } else {
                 emptyList()
             }
-        noticeOf(mode, digest, articles)?.let { Notifier(this).show(it) }
+        noticeOf(mode, articles)?.let { Notifier(this).show(it) }
     }
 
     override fun onCreate() {

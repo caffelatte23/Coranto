@@ -233,13 +233,8 @@ internal fun SettingsRoute(
     val note = stringResource(R.string.settings_size_note)
     val notice by model.notice.collectAsStateWithLifecycle()
     val hasKey by keys.hasKey.collectAsStateWithLifecycle()
-    val reason by model.stopReason.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
     val permission = rememberNotificationPermission()
-    val toggleAi: (Boolean) -> Unit = { on ->
-        model.change { it.copy(aiOn = on) }
-        if (on) permission.request()
-    }
     val onExport = rememberExport(model::exportOpml)
     OpmlSnack(notice, model::noticeShown, snack)
     val screen = Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding()
@@ -261,11 +256,7 @@ internal fun SettingsRoute(
             notificationsBlocked = permission.blocked,
             modifier = screen,
         ) {
-            AiSettings(settings, hasKey, toggleAi, model::setInterest, reason) { value, enable ->
-                keys.save(value)
-                container.settingStore.setAiTry("")
-                if (enable) toggleAi(true)
-            }
+            AiSettings(hasKey, keys::save)
         }
         SnackHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))
     }

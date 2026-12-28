@@ -10,8 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.caffelatte23.coranto.sources.sharedInput
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 
 sealed interface Incoming {
     class Share(
@@ -20,7 +18,6 @@ sealed interface Incoming {
 
     class Tap(
         val articleId: Long,
-        val day: String? = null,
     ) : Incoming
 }
 
@@ -28,19 +25,12 @@ private fun incoming(intent: Intent): Incoming? =
     if (intent.action == NOTICE) {
         // 中身が読めない通知は、ホームへ戻す
         try {
-            Incoming.Tap(intent.getLongExtra(ARTICLE, 0L), intent.getStringExtra(DAY)?.takeIf(::isDay))
+            Incoming.Tap(intent.getLongExtra(ARTICLE, 0L))
         } catch (_: BadParcelableException) {
             Incoming.Tap(0L)
         }
     } else {
         sharedInput(intent)?.let { Incoming.Share(it) }
-    }
-
-private fun isDay(text: String) =
-    try {
-        LocalDate.parse(text).toString() == text
-    } catch (_: DateTimeParseException) {
-        false
     }
 
 class MainActivity : ComponentActivity() {

@@ -23,6 +23,7 @@ import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -122,11 +124,10 @@ class MainScreenTabTest {
         assertTrue(compose.activity.isFinishing)
     }
 
-    @Test
-    fun eachTabKeepsItsOwnScrollPosition() {
+    private fun insert(count: Int) =
         runBlocking {
             val now = System.currentTimeMillis() - HOUR
-            for (key in 1..40) {
+            for (key in 1..count) {
                 container.db.articleDao().insert(
                     Article(
                         urlKey = "$key",
@@ -138,6 +139,39 @@ class MainScreenTabTest {
                 )
             }
         }
+
+    private fun read() =
+        runBlocking {
+            container.db
+                .articleDao()
+                .cards(null, 100)
+                .first()
+                .filter { it.readAt != null }
+                .map { it.title }
+        }
+
+    @Test
+    fun openingMarksReadAndKeepsPosition() {
+        insert(40)
+        compose.setContent {
+            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+        }
+        waitFor { compose.onAllNodesWithText("記事1。").fetchSemanticsNodes().isNotEmpty() }
+        scroll(9)
+        val title = shown()
+        val before = top(title)
+
+        compose.onNodeWithText(title).performSemanticsAction(SemanticsActions.OnClick)
+
+        waitFor { read() == listOf(title) }
+        val sent = shadowOf(compose.activity).nextStartedActivity
+        assertEquals("https://example.com/${title.removePrefix("記事").removeSuffix("。")}", sent.dataString)
+        assertEquals(before, top(title))
+    }
+
+    @Test
+    fun eachTabKeepsItsOwnScrollPosition() {
+        insert(40)
         compose.setContent {
             CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
         }

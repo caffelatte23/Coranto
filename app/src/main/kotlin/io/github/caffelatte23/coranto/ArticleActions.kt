@@ -1,12 +1,10 @@
 package io.github.caffelatte23.coranto
 
-import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 /** 直前の操作を、前の read_at と saved_at に戻す */
 fun interface Undo {
@@ -16,19 +14,14 @@ fun interface Undo {
 /** 保存と既読。画面を閉じても途中で止まらないように、[scope] で動かす */
 class ArticleActions(
     private val articles: ArticleDao,
-    private val bodies: BodyLoader,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
 ) {
-    /** 保存し直した記事は「これから」に入れるので、read_at を空にする。本文の取得は待たない */
+    /** 保存し直した記事は「これから」に入れるので、read_at を空にする */
     suspend fun save(
         id: Long,
         on: Boolean,
-    ): Undo {
-        val undo = change(id) { if (on) null to clock() else it.readAt to null }
-        if (on) scope.launch { bodies.ensure(id) }
-        return undo
-    }
+    ): Undo = change(id) { if (on) null to clock() else it.readAt to null }
 
     suspend fun read(
         id: Long,

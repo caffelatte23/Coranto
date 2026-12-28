@@ -1,7 +1,6 @@
 package io.github.caffelatte23.coranto
 
 import androidx.room.Room
-import io.github.caffelatte23.coranto.data.body.BodyLoader
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import kotlinx.coroutines.CoroutineScope
@@ -10,43 +9,25 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class ArticleActionsTest {
     private val db =
         Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), CorantoDb::class.java).build()
     private val articles = db.articleDao()
-    private val requested = CountDownLatch(1)
-    private val release = CountDownLatch(1)
-
-    // 通信はせず、呼ばれたことを知らせて、許すまで待ってから失敗する
-    private val http =
-        OkHttpClient
-            .Builder()
-            .addInterceptor {
-                requested.countDown()
-                release.await(30, TimeUnit.SECONDS)
-                throw IOException("offline")
-            }.build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val actions = ArticleActions(articles, BodyLoader(http, articles), scope) { NOW }
+    private val actions = ArticleActions(articles, scope) { NOW }
 
     @After
     fun close() {
-        release.countDown()
         scope.cancel()
         db.close()
     }
@@ -67,18 +48,6 @@ class ArticleActionsTest {
     )
 
     private suspend fun marks(id: Long) = articles.byId(id).first()!!.let { it.readAt to it.savedAt }
-
-    @Test
-    fun saveFetchesBody() =
-        runBlocking {
-            val id = add()
-
-            // 本文の取得が終わらなくても、保存は終わる
-            actions.save(id, true)
-
-            assertEquals(null to NOW, marks(id))
-            assertTrue(requested.await(30, TimeUnit.SECONDS))
-        }
 
     @Test
     fun undoRestoresExactTimes() =

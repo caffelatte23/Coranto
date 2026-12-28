@@ -65,11 +65,6 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun interestStaysWithinLimit() {
-        assertEquals("文".repeat(500), after({ setInterest("文".repeat(501)) }) { it.interest })
-    }
-
-    @Test
     fun intervalCycles() {
         val seen = List(3) { after({ cycleInterval() }) { it.intervalMin } }
 

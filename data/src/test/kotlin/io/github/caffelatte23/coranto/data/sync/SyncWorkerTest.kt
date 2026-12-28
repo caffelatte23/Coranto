@@ -10,7 +10,6 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.caffelatte23.coranto.data.db.CorantoDb
-import io.github.caffelatte23.coranto.data.db.Digest
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
@@ -34,10 +33,7 @@ class SyncWorkerTest {
         override lateinit var syncRunner: SyncRunner
         var completions = 0
 
-        override suspend fun onSynced(
-            result: SyncResult,
-            digest: Digest?,
-        ) {
+        override suspend fun onSynced(result: SyncResult) {
             completions++
         }
     }
