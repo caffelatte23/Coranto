@@ -23,7 +23,7 @@ class SnackTest {
 
     private val snack = SnackState()
 
-    private fun show() = compose.setContent { CorantoTheme(ThemeName.Std) { SnackHost(snack) } }
+    private fun show() = compose.setContent { CorantoTheme(ThemeName.Light) { SnackHost(snack) } }
 
     @Test
     fun disappearsAfter3600Millis() {

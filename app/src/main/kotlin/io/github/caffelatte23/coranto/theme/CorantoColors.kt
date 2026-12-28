@@ -3,7 +3,7 @@ package io.github.caffelatte23.coranto.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-enum class ThemeName { Std, Vivid, Dark }
+enum class ThemeName { Light, Dark }
 
 @Immutable
 data class CorantoColors(
@@ -12,6 +12,11 @@ data class CorantoColors(
     val tx: Color,
     val mut: Color,
     val hair: Color,
+    val field: Color,
+    val accent: Color,
+    /** 画像がまだ無いところと、テーマの見本の地 */
+    val picture: Color,
+    // ここから下は作り替える前の画面が使う色
     val band: Color,
     val co: Color,
     val ye: Color,
@@ -23,20 +28,38 @@ data class CorantoColors(
 
 fun CorantoColors.face(index: Int): Color = listOf(co, ye, bl, gr, vi)[index]
 
+/** ソースの印の地。白い文字を載せる */
+fun sourceColor(seed: Long): Color = sourceColors[seed.mod(sourceColors.size)]
+
+private val sourceColors =
+    listOf(
+        Color(0xFF4F8FC9),
+        Color(0xFF6E9E4A),
+        Color(0xFFC77B45),
+        Color(0xFF4E9C70),
+        Color(0xFF7A6BB8),
+        Color(0xFF4A6FA8),
+        Color(0xFF5D6E80),
+        Color(0xFF9A6A55),
+        Color(0xFF3E4146),
+    )
+
 fun colorsOf(name: ThemeName): CorantoColors =
     when (name) {
-        ThemeName.Std -> StdColors
-        ThemeName.Vivid -> VividColors
+        ThemeName.Light -> LightColors
         ThemeName.Dark -> DarkColors
     }
 
-private val StdColors =
+private val LightColors =
     CorantoColors(
-        bg = Color(0xFFFFFBF8),
-        ink = Color(0xFF2B2126),
+        bg = Color(0xFFFAFAF7),
+        ink = Color(0xFF1E2023),
         tx = Color(0xFF2B2126),
-        mut = Color(0xFF6F5F62),
-        hair = Color(0xFFEDDFD9),
+        mut = Color(0xFF62666D),
+        hair = Color(0xFFE4E3DD),
+        field = Color(0xFFEFEEE9),
+        accent = Color(0xFFB5543B),
+        picture = Color(0xFFD7DEE5),
         band = Color(0xFFF9EEE9),
         co = Color(0xFFF49C86),
         ye = Color(0xFFF7D59A),
@@ -46,29 +69,16 @@ private val StdColors =
         ai = Color(0xFF43324F),
     )
 
-private val VividColors =
-    CorantoColors(
-        bg = Color(0xFFFFFFFF),
-        ink = Color(0xFF15161A),
-        tx = Color(0xFF15161A),
-        mut = Color(0xFF5E6068),
-        hair = Color(0xFFE3E4E8),
-        band = Color(0xFFF1F2F5),
-        co = Color(0xFFFF7A59),
-        ye = Color(0xFFFFD24A),
-        bl = Color(0xFFBBD4FF),
-        gr = Color(0xFFBDEBCB),
-        vi = Color(0xFFDCD2FF),
-        ai = Color(0xFF15161A),
-    )
-
 private val DarkColors =
     CorantoColors(
-        bg = Color(0xFF121317),
-        ink = Color(0xFFF2F2F4),
+        bg = Color(0xFF16171A),
+        ink = Color(0xFFECECEA),
         tx = Color(0xFF15161A),
-        mut = Color(0xFFA6A9B2),
-        hair = Color(0xFF2E3038),
+        mut = Color(0xFFA3A6AD),
+        hair = Color(0xFF2C2E33),
+        field = Color(0xFF24262A),
+        accent = Color(0xFFE08A6E),
+        picture = Color(0xFF3A3F47),
         band = Color(0xFF1D1E24),
         co = Color(0xFFF98567),
         ye = Color(0xFFEFC347),

@@ -76,7 +76,7 @@ class MotionScaleTest {
                 )
             }
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
         }
         compose.onNodeWithText("あとで読む").performClick()
         waitFor("保存した記事")

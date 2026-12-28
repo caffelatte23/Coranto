@@ -24,13 +24,46 @@ private fun ThemeSample() {
                 Column(Modifier.background(colors.bg).padding(16.dp)) {
                     Row {
                         with(colors) {
-                            listOf(bg, ink, tx, mut, hair, band, co, ye, bl, gr, vi, ai).forEach {
+                            listOf(
+                                bg,
+                                ink,
+                                tx,
+                                mut,
+                                hair,
+                                field,
+                                accent,
+                                picture,
+                                band,
+                                co,
+                                ye,
+                                bl,
+                                gr,
+                                vi,
+                                ai,
+                            ).forEach {
                                 Box(Modifier.weight(1f).height(32.dp).background(it))
                             }
                         }
                     }
                     with(CorantoTheme.type) {
-                        listOf(logo, article, hero, headline, section, tall, tile, lead, body, meta).forEach {
+                        listOf(
+                            logo,
+                            article,
+                            hero,
+                            headline,
+                            section,
+                            tall,
+                            tile,
+                            lead,
+                            body,
+                            title,
+                            card,
+                            line,
+                            row,
+                            label,
+                            meta,
+                            button,
+                        ).forEach {
                             BasicText(stringResource(R.string.theme_sample), style = it.copy(color = colors.ink))
                         }
                     }

@@ -2,38 +2,49 @@ package io.github.caffelatte23.coranto.sources
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.theme.CorantoTheme
-import io.github.caffelatte23.coranto.theme.face
+import io.github.caffelatte23.coranto.theme.sourceColor
 
-private const val COLORS = 5
-private const val LETTERS = 2
-
-/** ソースの名前の頭2文字の印 */
+/** ソースの名前の頭1文字の印 */
 @Composable
 fun SourceMark(
     title: String,
     seed: Long,
+    size: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val end = title.offsetByCodePoints(0, minOf(LETTERS, title.codePointCount(0, title.length)))
+    val corner =
+        when {
+            size <= 18.dp -> 5.dp
+            size <= 32.dp -> 8.dp
+            else -> 9.dp
+        }
+    // 印の大きさは固定なので、文字も端末の文字の大きさに合わせない
+    val letter = with(LocalDensity.current) { (if (size <= 18.dp) 11.dp else 15.dp).toSp() }
     Box(
         modifier
-            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-            .background(CorantoTheme.colors.face((seed % COLORS).toInt()))
+            .size(size)
+            .background(sourceColor(seed), RoundedCornerShape(corner))
             .clearAndSetSemantics {},
         Alignment.Center,
     ) {
         BasicText(
-            title.substring(0, end),
-            style = CorantoTheme.type.tile.copy(color = CorantoTheme.colors.tx, fontSize = 15.sp),
+            initial(title),
+            style = CorantoTheme.type.button.copy(color = Color.White, fontSize = letter),
         )
     }
 }
+
+internal fun initial(title: String): String =
+    title.substring(0, if (title.isEmpty()) 0 else title.offsetByCodePoints(0, 1))

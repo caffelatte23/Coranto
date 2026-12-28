@@ -12,6 +12,9 @@ class ContrastTest {
             with(colorsOf(name)) {
                 checkContrast(name, ink, bg)
                 checkContrast(name, mut, bg)
+                checkContrast(name, accent, bg)
+                checkContrast(name, mut, field)
+                // 作り替える前の画面が使う色
                 checkContrast(name, mut, band)
                 for (index in 0..4) checkContrast(name, tx, face(index))
                 checkContrast(name, Color.White, ai)

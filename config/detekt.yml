@@ -13,8 +13,6 @@ style:
     imports:
       - value: 'androidx.compose.material*'
         reason: 'Material は使わず、theme/ のトークンと foundation で作る（基本設計5章）'
-      - value: 'androidx.compose.foundation.shape.RoundedCornerShape'
-        reason: '面もボタンも角を丸めない（基本設計5章）'
       - value: 'androidx.compose.ui.draw.shadow'
         reason: '影は使わない（基本設計5章）'
       - value: 'android.webkit.*'

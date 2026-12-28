@@ -95,7 +95,7 @@ private fun SourceItem(
                 Arrangement.spacedBy(14.dp),
                 Alignment.CenterVertically,
             ) {
-                SourceMark(row.source.title, row.source.id)
+                SourceMark(row.source.title, row.source.id, 36.dp)
                 Column {
                     BasicText(
                         row.source.title,

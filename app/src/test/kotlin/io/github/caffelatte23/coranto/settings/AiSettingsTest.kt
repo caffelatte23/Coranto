@@ -41,7 +41,7 @@ class AiSettingsTest {
 
     private fun show() {
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { SettingsRoute(app.container, onTheme = {}, onBack = {}, keys = keys) }
+            CorantoTheme(ThemeName.Light) { SettingsRoute(app.container, onTheme = {}, onBack = {}, keys = keys) }
         }
         waitFor(row)
     }

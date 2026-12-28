@@ -78,6 +78,7 @@
     <string name="theme_light_note">白に近い地に、黒い文字。色は記事の画像だけ</string>
     <string name="theme_dark_note">黒に近い地に、白い文字。暗い場所向け</string>
     <string name="theme_dark">ダーク</string>
+    <string name="theme_accent_note">アクセントの色は、選択中の印だけに使います。</string>
     <string name="opml_import">OPMLを読み込む</string>
     <string name="opml_import_note">ほかのリーダーからまとめて移せます</string>
     <string name="opml_export">OPMLで書き出す</string>

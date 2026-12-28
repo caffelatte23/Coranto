@@ -61,7 +61,7 @@ class HomeScreenTest {
     private fun show(state: HomeState) =
         compose.setContent {
             CorantoTheme(
-                ThemeName.Std,
+                ThemeName.Light,
             ) { HomeScreen(state, onSelect = {}, onOpen = {}, swipes = null) }
         }
 
@@ -98,7 +98,7 @@ class HomeScreenTest {
         val state = state(*Array(40) { card(it + 1L) })
         restoration.setContent {
             CorantoTheme(
-                ThemeName.Std,
+                ThemeName.Light,
             ) { HomeScreen(state, onSelect = {}, onOpen = {}, swipes = null) }
         }
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(30)
@@ -121,7 +121,7 @@ class HomeScreenTest {
     fun titleStaysClearOfTheSavedMark() {
         val long = card(1).copy(title = "とても長い題名".repeat(12), savedAt = 1, imageUrl = null)
         var draw by mutableStateOf<@Composable () -> Unit>({ FreshRow(long, {}, 0) })
-        compose.setContent { CorantoTheme(ThemeName.Std) { Box(Modifier.width(300.dp).testTag("face")) { draw() } } }
+        compose.setContent { CorantoTheme(ThemeName.Light) { Box(Modifier.width(300.dp).testTag("face")) { draw() } } }
         val shapes = listOf(FaceShape.Tall, FaceShape.Small, FaceShape.Wide, FaceShape.Headline)
         val faces = shapes.map<FaceShape, @Composable () -> Unit> { { Face(long, it, Color.Gray, {}) } }
         for (face in listOf(draw) + faces) {

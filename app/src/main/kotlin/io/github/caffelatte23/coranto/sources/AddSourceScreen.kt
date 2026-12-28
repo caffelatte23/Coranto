@@ -210,7 +210,7 @@ private fun FeedRow(
             Arrangement.spacedBy(14.dp),
             Alignment.CenterVertically,
         ) {
-            SourceMark(title, index.toLong())
+            SourceMark(title, index.toLong(), 36.dp)
             Column(Modifier.weight(1f)) {
                 BasicText(title, style = CorantoTheme.type.tile.copy(color = colors.ink))
                 if (detail != null) BasicText(detail, style = CorantoTheme.type.meta.copy(color = colors.mut))

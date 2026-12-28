@@ -25,12 +25,12 @@ private val sizes = listOf(1f, 1.15f, 0.9f)
 private val intervals = listOf(60, 180, 15)
 
 fun themeOf(
-    settings: Settings,
+    choice: ThemeChoice,
     systemDark: Boolean,
 ): ThemeName =
-    when (settings.theme) {
-        ThemeChoice.System -> if (systemDark) ThemeName.Dark else ThemeName.Std
-        ThemeChoice.Light -> ThemeName.Std
+    when (choice) {
+        ThemeChoice.System -> if (systemDark) ThemeName.Dark else ThemeName.Light
+        ThemeChoice.Light -> ThemeName.Light
         ThemeChoice.Dark -> ThemeName.Dark
     }
 

@@ -17,7 +17,18 @@ class CorantoType internal constructor(
     textScale: Float,
 ) {
     private val heading = resources.style(FontWeight.ExtraBold)
+    private val bold = resources.style(FontWeight.Bold)
+    private val semiBold = resources.style(FontWeight.SemiBold)
     private val regular = resources.style(FontWeight.Normal)
+
+    val title = heading.copy(fontSize = 22.sp, lineHeight = 48.sp)
+
+    // 設定の文字の大きさは、記事の題名の card と line に掛ける
+    val card = bold.copy(fontSize = (17 * textScale).sp, lineHeight = 1.5.em)
+    val line = bold.copy(fontSize = (15 * textScale).sp, lineHeight = 1.5.em)
+    val row = semiBold.copy(fontSize = 15.sp, lineHeight = 1.4.em)
+    val label = bold.copy(fontSize = 13.sp, lineHeight = 20.sp)
+    val button = bold.copy(fontSize = 14.sp)
 
     val logo = heading.copy(fontSize = 30.sp, lineHeight = 48.sp, letterSpacing = (-0.05).em)
     val article = heading.copy(fontSize = 30.sp, lineHeight = 1.32.em, letterSpacing = (-0.01).em)
@@ -26,9 +37,9 @@ class CorantoType internal constructor(
     val section = heading.copy(fontSize = 18.sp)
     val tall = heading.copy(fontSize = 16.sp)
     val tile = heading.copy(fontSize = 15.sp)
-    val lead = resources.style(FontWeight.Bold).copy(fontSize = (18 * textScale).sp, lineHeight = 1.75.em)
+    val lead = bold.copy(fontSize = (18 * textScale).sp, lineHeight = 1.75.em)
     val body = regular.copy(fontSize = (16 * textScale).sp, lineHeight = 1.95.em)
-    val meta = regular.copy(fontSize = 12.sp, lineHeight = 18.sp)
+    val meta = regular.copy(fontSize = 12.5.sp, lineHeight = 18.sp)
 }
 
 private fun Resources.style(weight: FontWeight): TextStyle {
@@ -44,7 +55,7 @@ private fun Resources.style(weight: FontWeight): TextStyle {
 
     val typeface =
         Typeface
-            .CustomFallbackBuilder(family(R.font.schibsted_grotesk))
+            .CustomFallbackBuilder(family(R.font.inter))
             .addCustomFallback(family(R.font.noto_sans_jp))
             .setStyle(FontStyle(weight.weight, FontStyle.FONT_SLANT_UPRIGHT))
             .build()
