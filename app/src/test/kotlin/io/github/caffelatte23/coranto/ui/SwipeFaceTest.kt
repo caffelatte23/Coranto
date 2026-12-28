@@ -105,7 +105,7 @@ class SwipeFaceTest {
     private fun marks(id: Long) = runBlocking { articles.byId(id).first()!!.let { it.readAt to it.savedAt } }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) =
-        compose.setContent { CorantoTheme(ThemeName.Std) { content() } }
+        compose.setContent { CorantoTheme(ThemeName.Light) { content() } }
 
     /** DB の状態を映す面 */
     private fun showFace(id: Long) =

@@ -49,7 +49,7 @@ class SourcesScreenTest {
     private fun show(vararg initial: SourceRow) {
         rows = initial.toList()
         compose.setContent {
-            CorantoTheme(ThemeName.Std) {
+            CorantoTheme(ThemeName.Light) {
                 SourcesScreen(
                     rows,
                     SourceActions(

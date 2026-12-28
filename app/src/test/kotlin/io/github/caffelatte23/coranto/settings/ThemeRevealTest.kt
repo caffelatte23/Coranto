@@ -41,7 +41,7 @@ class ThemeRevealTest {
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(ComponentActivityRule()).around(compose)
 
-    private var theme by mutableStateOf(ThemeName.Std)
+    private var theme by mutableStateOf(ThemeName.Light)
     private lateinit var reveal: RevealState
 
     @androidx.compose.runtime.Composable
@@ -69,7 +69,7 @@ class ThemeRevealTest {
     @Test
     fun copyIsDroppedAfterTheCircleOpens() {
         show()
-        midway(ThemeName.Vivid)
+        midway(ThemeName.Dark)
 
         compose.mainClock.advanceTimeBy(400)
 
@@ -82,7 +82,7 @@ class ThemeRevealTest {
         show()
         compose.mainClock.autoAdvance = false
 
-        select(ThemeName.Vivid)
+        select(ThemeName.Dark)
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
 
         assertFalse(reveal.covering)
@@ -91,7 +91,7 @@ class ThemeRevealTest {
     @Test
     fun goingBackMidwayDropsTheCopy() {
         show()
-        midway(ThemeName.Vivid)
+        midway(ThemeName.Dark)
 
         compose.runOnIdle { reveal.clear() }
 
@@ -101,9 +101,9 @@ class ThemeRevealTest {
     @Test
     fun choosingAgainMidwayLeavesNoCopy() {
         show()
-        midway(ThemeName.Vivid)
+        midway(ThemeName.Dark)
 
-        select(ThemeName.Dark)
+        select(ThemeName.Light)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
 
@@ -114,7 +114,7 @@ class ThemeRevealTest {
     fun recreatingMidwayLeavesNoCopy() {
         val tester = StateRestorationTester(compose)
         tester.setContent { Content() }
-        midway(ThemeName.Vivid)
+        midway(ThemeName.Dark)
 
         compose.mainClock.autoAdvance = true
         tester.emulateSavedInstanceStateRestore()

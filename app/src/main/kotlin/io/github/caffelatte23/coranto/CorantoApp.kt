@@ -70,7 +70,7 @@ fun CorantoApp(
     // 読み終える前に描くと、選んでいないテーマが一瞬見える
     val loaded = settings ?: return
 
-    val theme = themeOf(loaded, isSystemInDarkTheme())
+    val theme = themeOf(loaded.theme, isSystemInDarkTheme())
     SystemBars(dark = theme == ThemeName.Dark)
     CorantoTheme(theme, loaded.textSize) {
         val reveal = rememberRevealState()
@@ -270,7 +270,7 @@ private fun ThemeRoute(
     fun apply(
         next: Settings,
         change: () -> Unit,
-    ) = if (themeOf(next, dark) == themeOf(settings, dark)) change() else reveal.reveal(change)
+    ) = if (themeOf(next.theme, dark) == themeOf(settings.theme, dark)) change() else reveal.reveal(change)
 
     ThemeScreen(
         settings,

@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalResources
 
-private val LocalColors = staticCompositionLocalOf { colorsOf(ThemeName.Std) }
+private val LocalColors = staticCompositionLocalOf { colorsOf(ThemeName.Light) }
 private val LocalType = staticCompositionLocalOf<CorantoType> { error("Missing CorantoTheme") }
 
 object CorantoTheme {

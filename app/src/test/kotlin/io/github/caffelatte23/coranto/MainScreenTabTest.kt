@@ -83,7 +83,7 @@ class MainScreenTabTest {
         val size = mutableFloatStateOf(1f)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, size.floatValue)) {
-                CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+                CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
             }
         }
         waitFor { displayed("Android") }
@@ -108,7 +108,7 @@ class MainScreenTabTest {
     @Test
     fun backFromAnotherTabGoesHomeFirst() {
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
         }
         val dispatcher = compose.activity.onBackPressedDispatcher
         for (tab in listOf("あとで読む", "ソース")) {
@@ -154,7 +154,7 @@ class MainScreenTabTest {
     fun openingMarksReadAndKeepsPosition() {
         insert(40)
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
         }
         waitFor { compose.onAllNodesWithText("記事1。").fetchSemanticsNodes().isNotEmpty() }
         scroll(9)
@@ -173,7 +173,7 @@ class MainScreenTabTest {
     fun eachTabKeepsItsOwnScrollPosition() {
         insert(40)
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
         }
         waitFor { compose.onAllNodesWithText("記事1。").fetchSemanticsNodes().isNotEmpty() }
         scroll(9)

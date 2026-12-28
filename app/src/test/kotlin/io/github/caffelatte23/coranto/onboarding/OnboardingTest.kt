@@ -185,13 +185,13 @@ class OnboardingScreenTest {
 
     private fun main() =
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
         }
 
     @Test
     fun sourceListFollowsTopics() {
         compose.setContent {
-            CorantoTheme(ThemeName.Std) { OnboardingRoute(container) }
+            CorantoTheme(ThemeName.Light) { OnboardingRoute(container) }
         }
         compose.onNodeWithText("Android").assertIsOn()
         compose.onNodeWithText("iOS").assertIsOff()
