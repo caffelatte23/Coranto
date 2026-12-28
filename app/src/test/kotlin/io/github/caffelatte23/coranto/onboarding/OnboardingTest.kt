@@ -32,6 +32,7 @@ import io.github.caffelatte23.coranto.data.feed.BaseFeeds
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
 import io.github.caffelatte23.coranto.data.feed.feedsFor
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import io.github.caffelatte23.coranto.ensureSync
 import io.github.caffelatte23.coranto.theme.CorantoTheme
@@ -130,7 +131,18 @@ class OnboardingViewModelTest {
     @Test
     fun startOfflineStillOpensHome() {
         val http = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()
-        val sync = SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis)
+        val sync =
+            SyncRunner(
+                db,
+                FeedClient(
+                    http,
+                ),
+                FeedParser(),
+                System::currentTimeMillis,
+                PageLoader(http, db.articleDao(), System::currentTimeMillis) {
+                    false
+                },
+            )
         val fetched = CompletableDeferred<Unit>()
         val model =
             model {

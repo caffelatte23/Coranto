@@ -8,6 +8,7 @@ import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedFinder
 import io.github.caffelatte23.coranto.data.feed.FeedParser
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import io.github.caffelatte23.coranto.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -73,7 +74,21 @@ class OpmlViewModelTest {
             AddSourceViewModel(
                 db.sourceDao(),
                 FeedFinder(FeedClient(http), FeedParser()),
-                SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis),
+                SyncRunner(
+                    db,
+                    FeedClient(
+                        http,
+                    ),
+                    FeedParser(),
+                    System::currentTimeMillis,
+                    PageLoader(
+                        http,
+                        db.articleDao(),
+                        System::currentTimeMillis,
+                    ) {
+                        false
+                    },
+                ),
                 scope,
             ),
         )

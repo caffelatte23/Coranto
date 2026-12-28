@@ -22,8 +22,7 @@ class SyncWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val host = applicationContext as SyncHost
-        val result = host.syncRunner.run()
-        host.onSynced(result)
+        host.syncRunner.run(host::onSynced)
         return Result.success()
     }
 }

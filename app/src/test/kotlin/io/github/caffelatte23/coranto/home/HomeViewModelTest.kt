@@ -71,6 +71,8 @@ class HomeViewModelTest {
                 )
             val before = model.await { it.blocks.isNotEmpty() }
 
+            articles.setPage(first, "https://example.com/image", 2, 9)
+            assertEquals(before.blocks, model.await { it.cards[first]?.imageUrl != null }.blocks)
             add(2)
             articles.setRead(first, 10)
             val after = model.await { it.cards[first]?.readAt != null }

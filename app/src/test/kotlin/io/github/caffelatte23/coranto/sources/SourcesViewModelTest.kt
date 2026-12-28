@@ -8,6 +8,7 @@ import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +67,18 @@ class SourcesViewModelTest {
                     .build()
             }.build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val sync = SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis)
+    private val sync =
+        SyncRunner(
+            db,
+            FeedClient(
+                http,
+            ),
+            FeedParser(),
+            System::currentTimeMillis,
+            PageLoader(http, db.articleDao(), System::currentTimeMillis) {
+                false
+            },
+        )
 
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
