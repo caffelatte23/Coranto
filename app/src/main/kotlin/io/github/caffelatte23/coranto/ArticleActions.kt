@@ -2,9 +2,11 @@ package io.github.caffelatte23.coranto
 
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleDao
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** 直前の操作を、前の read_at と saved_at に戻す */
 fun interface Undo {
@@ -14,6 +16,7 @@ fun interface Undo {
 /** 保存と既読。画面を閉じても途中で止まらないように、[scope] で動かす */
 class ArticleActions(
     private val articles: ArticleDao,
+    private val pages: PageLoader,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
 ) {
@@ -21,7 +24,8 @@ class ArticleActions(
     suspend fun save(
         id: Long,
         on: Boolean,
-    ): Undo = change(id) { if (on) null to clock() else it.readAt to null }
+    ): Undo =
+        change(id) { if (on) null to clock() else it.readAt to null }.also { if (on) scope.launch { pages.load(id) } }
 
     suspend fun read(
         id: Long,

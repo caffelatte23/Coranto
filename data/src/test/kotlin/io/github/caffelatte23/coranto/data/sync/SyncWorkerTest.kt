@@ -13,6 +13,7 @@ import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -45,7 +46,22 @@ class SyncWorkerTest {
             val db = Room.inMemoryDatabaseBuilder(host, CorantoDb::class.java).build()
             try {
                 val http = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()
-                host.syncRunner = SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis)
+                host.syncRunner =
+                    SyncRunner(
+                        db,
+                        FeedClient(
+                            http,
+                        ),
+                        FeedParser(),
+                        System::currentTimeMillis,
+                        PageLoader(
+                            http,
+                            db.articleDao(),
+                            System::currentTimeMillis,
+                        ) {
+                            false
+                        },
+                    )
                 val sources = db.sourceDao()
                 sources.insert(Source(feedUrl = "https://example.com/a", title = "A"))
                 sources.insert(Source(feedUrl = "https://example.com/b", title = "B"))

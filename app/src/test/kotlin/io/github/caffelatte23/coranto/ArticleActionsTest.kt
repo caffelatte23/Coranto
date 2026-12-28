@@ -3,11 +3,13 @@ package io.github.caffelatte23.coranto
 import androidx.room.Room
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,11 +26,32 @@ class ArticleActionsTest {
         Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), CorantoDb::class.java).build()
     private val articles = db.articleDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val actions = ArticleActions(articles, scope) { NOW }
+    private val actions =
+        ArticleActions(articles, PageLoader(okhttp3.OkHttpClient(), articles, { 0L }) { false }, scope) { NOW }
+
+    @Test fun savingLoadsPage() =
+        runBlocking {
+            val release = java.util.concurrent.CountDownLatch(1)
+            val client =
+                okhttp3.OkHttpClient
+                    .Builder()
+                    .addInterceptor {
+                        check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                        throw java.io.IOException()
+                    }.build()
+            val pages = PageLoader(client, articles, { NOW }) { true }
+            val id = add()
+            val undo = ArticleActions(articles, pages, scope) { NOW }.save(id, true)
+            undo.run()
+            assertNull(articles.byId(id).first()!!.pageCheckedAt)
+            release.countDown()
+            kotlinx.coroutines.withTimeout(5000) { articles.byId(id).first { it?.pageCheckedAt == NOW } }
+            assertNull(marks(id).second)
+        }
 
     @After
     fun close() {
-        scope.cancel()
+        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
         db.close()
     }
 

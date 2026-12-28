@@ -1,6 +1,8 @@
 package io.github.caffelatte23.coranto
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
@@ -11,11 +13,14 @@ import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedFinder
 import io.github.caffelatte23.coranto.data.feed.FeedParser
 import io.github.caffelatte23.coranto.data.keystoreKey
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -42,9 +47,20 @@ class Container(
             .readTimeout(READ, TimeUnit.SECONDS)
             .build()
     }
-    val syncRunner by lazy { SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis) }
+    private val pages by lazy {
+        val network = checkNotNull(context.getSystemService(ConnectivityManager::class.java))
+        PageLoader(http, db.articleDao(), System::currentTimeMillis) {
+            val capabilities = network.getNetworkCapabilities(network.activeNetwork)
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true &&
+                (
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
+                        !runBlocking { settingStore.settings.first().wifiOnly }
+                )
+        }
+    }
+    val syncRunner by lazy { SyncRunner(db, FeedClient(http), FeedParser(), System::currentTimeMillis, pages) }
     val feedFinder by lazy { FeedFinder(FeedClient(http), FeedParser()) }
-    val actions by lazy { ArticleActions(db.articleDao(), scope, System::currentTimeMillis) }
+    val actions by lazy { ArticleActions(db.articleDao(), pages, scope, System::currentTimeMillis) }
 
     val firstFetch = MutableStateFlow(FirstFetch.Idle)
 

@@ -6,6 +6,7 @@ import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.feed.FeedClient
 import io.github.caffelatte23.coranto.data.feed.FeedParser
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -33,9 +34,45 @@ class SyncRunnerTest {
     private var now = Instant.parse("2026-12-23T12:00:00Z").toEpochMilli()
     private val http = OkHttpClient()
 
-    private fun runner(client: OkHttpClient = http) = SyncRunner(db, FeedClient(client), FeedParser(), { now })
+    private fun runner(
+        client: OkHttpClient = http,
+        allowed: Boolean = false,
+    ) = SyncRunner(db, FeedClient(client), FeedParser(), {
+        now
+    }, PageLoader(client, articles, { now }) { allowed })
 
     private val sync = runner()
+
+    @Test fun pagesAfterFeedsBeforeCleanup() =
+        runBlocking {
+            source()
+            val url = server.url("/old").toString()
+            articles.insert(Article(urlKey = "old", url = url, title = "old", publishedAt = 1, fetchedAt = 1))
+            feed(item.replace("https://example.com/a", server.url("/new").toString()))
+            repeat(2) { server.enqueue(MockResponse.Builder().build()) }
+            runner(allowed = true).run()
+            assertEquals(3, server.requestCount)
+            assertEquals("/feed", server.takeRequest().url.encodedPath)
+            assertNull(articles.idByKey("old"))
+        }
+
+    @Test fun refreshClosesBeforePages() =
+        runBlocking {
+            source()
+            feed(item.replace("https://example.com/a", server.url("/new").toString()))
+            server.enqueue(MockResponse.Builder().build())
+            runner(allowed = true).run { assertEquals(1, server.requestCount) }
+            assertEquals(2, server.requestCount)
+        }
+
+    @Test fun pageFailureDoesNotFailSync() =
+        runBlocking {
+            val id = source()
+            feed(item.replace("https://example.com/a", server.url("/new").toString()))
+            server.enqueue(MockResponse.Builder().code(404).build())
+            assertEquals(1, runner(allowed = true).run().newIds.size)
+            assertNull(sources.byId(id)?.error)
+        }
 
     @After fun close() {
         server.close()

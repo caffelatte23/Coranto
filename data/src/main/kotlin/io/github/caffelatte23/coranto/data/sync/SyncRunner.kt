@@ -13,8 +13,10 @@ import io.github.caffelatte23.coranto.data.feed.FeedEntry
 import io.github.caffelatte23.coranto.data.feed.FeedParser
 import io.github.caffelatte23.coranto.data.feed.FetchError
 import io.github.caffelatte23.coranto.data.feed.FetchResult
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -22,6 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jsoup.Jsoup
 import java.util.concurrent.TimeUnit
@@ -41,6 +44,7 @@ class SyncRunner(
     private val client: FeedClient,
     private val parser: FeedParser,
     private val clock: () -> Long,
+    private val pages: PageLoader,
 ) {
     private val sources = db.sourceDao()
     private val articles = db.articleDao()
@@ -62,9 +66,12 @@ class SyncRunner(
                 SyncResult(results.flatMap { it.newIds }, results.flatMap { it.notifyIds })
             }
         onFetched(result)
-        val now = clock()
-        mutex.withLock {
-            articles.deleteOld(now - retention)
+        try {
+            pages.loadPending()
+        } finally {
+            withContext(NonCancellable) {
+                mutex.withLock { articles.deleteOld(clock() - retention) }
+            }
         }
         return result
     }

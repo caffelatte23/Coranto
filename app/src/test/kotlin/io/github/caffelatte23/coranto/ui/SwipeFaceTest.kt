@@ -29,6 +29,7 @@ import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.page.PageLoader
 import io.github.caffelatte23.coranto.home.HomeScreen
 import io.github.caffelatte23.coranto.home.HomeState
 import io.github.caffelatte23.coranto.home.HomeTab
@@ -70,7 +71,10 @@ class SwipeFaceTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val snack = SnackState()
     private val swipes =
-        Swipes(ArticleActions(articles, scope) { 9L }, snack)
+        Swipes(
+            ArticleActions(articles, PageLoader(okhttp3.OkHttpClient(), articles, { 0L }) { false }, scope) { 9L },
+            snack,
+        )
 
     @After
     fun close() {
