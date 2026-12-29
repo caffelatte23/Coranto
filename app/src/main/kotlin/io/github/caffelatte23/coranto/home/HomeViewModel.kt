@@ -3,14 +3,14 @@ package io.github.caffelatte23.coranto.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.caffelatte23.coranto.R
-import io.github.caffelatte23.coranto.core.Block
-import io.github.caffelatte23.coranto.core.Item
+import io.github.caffelatte23.coranto.core.FeedItem
+import io.github.caffelatte23.coranto.core.FeedRow
 import io.github.caffelatte23.coranto.core.Topic
-import io.github.caffelatte23.coranto.core.frontPage
-import io.github.caffelatte23.coranto.core.items
+import io.github.caffelatte23.coranto.core.feedLayout
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.ArticleDao
+import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.data.db.SourceDao
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,38 +20,41 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private const val PAGE = 30
+private const val PAGE = 60
 private const val FRESH = 200
 private const val AWAY = 30 * 60_000L
 
-enum class FaceShape { Hero, Tall, Small, Wide, Headline }
-
-sealed interface HomeTab {
-    data object Top : HomeTab
-
-    data object Fresh : HomeTab
+sealed interface HomeFilter {
+    data object All : HomeFilter
 
     data class ByTopic(
         val topic: Topic,
-    ) : HomeTab
+    ) : HomeFilter
+
+    data class BySource(
+        val id: Long,
+        val title: String,
+    ) : HomeFilter
 }
 
 data class HomeState(
-    val tab: HomeTab = HomeTab.Top,
-    /** 読み込みが終わるまでは空 */
-    val tabs: List<HomeTab> = emptyList(),
-    val blocks: List<Block> = emptyList(),
+    val filter: HomeFilter = HomeFilter.All,
+    val topics: List<Topic> = emptyList(),
+    val rows: List<FeedRow> = emptyList(),
     val cards: Map<Long, ArticleCard> = emptyMap(),
     val refreshing: Boolean = false,
-    /** 引いて更新で足した、いま届いた記事 */
-    val arrived: List<Block> = emptyList(),
     val message: String? = null,
     val firstFetching: Boolean = false,
+    /** すべてのソースが、つながらずに失敗した */
+    val offline: Boolean = false,
+    /** 記事を読み込むまでは false */
+    val loaded: Boolean = true,
 )
 
 /** [fetch] は、全ソースの取得が終わったところで onFetched を呼ぶ */
@@ -72,51 +75,57 @@ class HomeViewModel(
     settings: Flow<Settings>,
     private val refresh: HomeRefresh,
 ) : ViewModel() {
-    private val selected = MutableStateFlow<HomeTab>(HomeTab.Top)
+    private val selected = MutableStateFlow<HomeFilter>(HomeFilter.All)
     private val generation = MutableStateFlow(0)
 
-    // 一度組んだ紙面は、組み直すまで動かさない
-    private val pages = mutableMapOf<HomeTab, List<Block>>()
-
-    // 組んだ時刻と、そのあとに届いて足した記事
-    private val builtAt = mutableMapOf<HomeTab, Long>()
-    private val arrived = mutableMapOf<HomeTab, List<Long>>()
+    // 一度組んだ並びは、組み直すまで動かさない
+    private val pages = mutableMapOf<HomeFilter, List<FeedRow>>()
+    private val builtAt = mutableMapOf<HomeFilter, Long>()
     private val printing = MutableStateFlow(Printing())
     private var stoppedAt: Long? = null
 
-    private val tabs =
-        settings
-            .map { listOf(HomeTab.Top, HomeTab.Fresh) + it.topics.map(HomeTab::ByTopic) }
-            .distinctUntilChanged()
-
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<HomeState> =
-        combine(selected, tabs, generation) { wanted, tabs, _ ->
-            (if (wanted in tabs) wanted else HomeTab.Top) to tabs
-        }.flatMapLatest { (tab, tabs) ->
-            val topic = (tab as? HomeTab.ByTopic)?.topic?.name
-            val newest = articles.cards(topic, if (tab == HomeTab.Fresh) FRESH else PAGE)
-            newest.map { page(tab, tabs, it) }
-        }.combine(printing) { state, now -> state.copy(refreshing = now.running, message = now.message) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, HomeState())
+        combine(
+            selected,
+            settings.map { it.topics }.distinctUntilChanged(),
+            refresh.sources.all(),
+            generation,
+        ) { wanted, topics, sources, built ->
+            val gone =
+                when (wanted) {
+                    HomeFilter.All -> false
+                    is HomeFilter.ByTopic -> wanted.topic !in topics
+                    is HomeFilter.BySource -> sources.none { it.id == wanted.id }
+                }
+            val base =
+                HomeState(
+                    filter = if (gone) HomeFilter.All else wanted,
+                    topics = topics,
+                    offline = sources.offline(),
+                )
+            base to built
+        }.distinctUntilChanged()
+            .flatMapLatest { (base, _) -> newest(base.filter, PAGE).map { page(base, it) } }
+            .combine(printing) { state, now -> state.copy(refreshing = now.running, message = now.message) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, HomeState(loaded = false))
 
-    fun select(tab: HomeTab) {
-        selected.value = tab
+    fun show(filter: HomeFilter) {
+        selected.value = filter
     }
 
     fun rebuild() {
         pages.clear()
         builtAt.clear()
-        arrived.clear()
         generation.value++
     }
 
-    /** 紙面は動かさず、組んだあとに届いた記事を一番上に足す */
+    /** 届いた記事を前に足して、全体を組み直す */
     fun refresh() {
         if (printing.value.running) return
         printing.value = Printing(running = true)
-        val tab = state.value.tab
-        val since = builtAt[tab] ?: refresh.clock()
+        val filter = state.value.filter
+        val since = builtAt[filter] ?: refresh.clock()
         viewModelScope.launch {
             val fetched = CompletableDeferred<Unit>()
             launch {
@@ -127,20 +136,21 @@ class HomeViewModel(
                 }
             }
             fetched.await()
-            val topic = (tab as? HomeTab.ByTopic)?.topic?.name
-            val new = articles.arrivedSince(since, FRESH).filter { topic == null || it.topic == topic }.map { it.id }
-            val count = (new - arrived[tab].orEmpty().toSet()).size
-            arrived[tab] = new
-            val errors = refresh.sources.list().map { it.error }
-            val offline = errors.isNotEmpty() && errors.all { it == "network" }
+            val old = pages[filter].orEmpty().map { it.item }
+            val alive = articles.cardsById(old.map { it.id }).map { it.id }.toSet()
+            val page = old.filter { it.id in alive }
+            val shown = page.map { it.id }.toSet()
+            val new = newest(filter, FRESH).first().filter { it.fetchedAt > since && it.id !in shown }
             val message =
                 when {
-                    offline -> R.string.sources_network
-                    count == 0 -> R.string.refresh_none
+                    refresh.sources.list().offline() -> R.string.sources_network
+                    new.isEmpty() -> R.string.refresh_none
                     else -> R.string.refresh_new
                 }
+            // 並びの差し替えと組み直しの通知の間で中断すると、古い並びで上書きされる
+            if (page.isNotEmpty() && new.isNotEmpty()) pages[filter] = feedLayout(new.map { it.item() } + page)
             generation.value++
-            printing.value = Printing(message = refresh.text(message, count))
+            printing.value = Printing(message = refresh.text(message, new.size))
         }
     }
 
@@ -162,46 +172,40 @@ class HomeViewModel(
         stoppedAt = now
     }
 
+    private fun newest(
+        filter: HomeFilter,
+        limit: Int,
+    ) = articles.cards(
+        (filter as? HomeFilter.ByTopic)?.topic?.name,
+        (filter as? HomeFilter.BySource)?.id,
+        limit,
+    )
+
     private suspend fun page(
-        tab: HomeTab,
-        tabs: List<HomeTab>,
+        base: HomeState,
         newest: List<ArticleCard>,
     ): HomeState {
-        var blocks = pages[tab].orEmpty()
-        val ids = blocks.flatMap { it.items }.map { it.id }
+        val filter = base.filter
+        var rows = pages[filter].orEmpty()
         // 組んだ記事は、新しい順の件数から外れても読み直す
-        var cards = articles.cardsById(ids).associateBy { it.id }
-        // まだ記事を組んでいないか、面の記事が消えた
-        if (ids.isEmpty() || cards.size < ids.size) {
-            blocks = build(tab, newest)
+        var cards = articles.cardsById(rows.map { it.item.id }).associateBy { it.id }
+        // 消えた記事は、組み直さずに抜く。途中の結果が更新後の並びを上書きしないように、ここでは書き戻さない
+        rows = rows.filter { it.item.id in cards }
+        if (rows.isEmpty()) {
+            rows = feedLayout(newest.map { it.item() })
             cards = newest.associateBy { it.id }
-            if (blocks.isEmpty()) {
-                pages.remove(tab)
-                builtAt.remove(tab)
+            if (rows.isEmpty()) {
+                pages.remove(filter)
+                builtAt.remove(filter)
             } else {
-                pages[tab] = blocks
-                builtAt[tab] = refresh.clock()
+                pages[filter] = rows
+                builtAt[filter] = refresh.clock()
             }
         }
-        val extra = articles.cardsById(arrived[tab].orEmpty() - blocks.flatMap { it.items }.map { it.id }.toSet())
-        return HomeState(
-            tab,
-            tabs,
-            blocks,
-            cards + extra.associateBy { it.id },
-            arrived = build(tab, extra) - Block.Shelf,
-        )
+        return base.copy(rows = rows, cards = cards)
     }
 }
 
-private fun build(
-    tab: HomeTab,
-    newest: List<ArticleCard>,
-): List<Block> {
-    val items = newest.map { Item(it.id, it.title) }
-    return when (tab) {
-        HomeTab.Top -> frontPage(items)
-        HomeTab.Fresh -> items.map(Block::Headline)
-        is HomeTab.ByTopic -> frontPage(items) - Block.Shelf
-    }
-}
+private fun ArticleCard.item() = FeedItem(id, imageUrl != null)
+
+private fun List<Source>.offline() = isNotEmpty() && all { it.error == "network" }

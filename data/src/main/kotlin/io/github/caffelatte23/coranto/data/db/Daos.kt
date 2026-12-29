@@ -69,6 +69,7 @@ private const val CARDS =
          a.published_at, a.fetched_at, a.read_at, a.saved_at,
          (SELECT s.title FROM article_source x JOIN source s ON s.id = x.source_id
           WHERE x.article_id = a.id ORDER BY s.id LIMIT 1) AS source_name,
+         (SELECT MIN(x.source_id) FROM article_source x WHERE x.article_id = a.id) AS source_id,
          (SELECT COUNT(*) FROM article_source x WHERE x.article_id = a.id) AS source_count
        FROM article a """
 
@@ -102,21 +103,19 @@ abstract class ArticleMarkDao {
 
 /** 一覧（[ArticleCard]）の問い合わせ。[ArticleDao] から使う */
 abstract class ArticleCardDao : ArticleMarkDao() {
-    @Query(CARDS + "WHERE (:topic IS NULL OR a.topic = :topic)" + NEWEST + " LIMIT :limit")
+    @Query(
+        CARDS + "WHERE (:topic IS NULL OR a.topic = :topic) AND (:sourceId IS NULL OR EXISTS " +
+            "(SELECT 1 FROM article_source x WHERE x.article_id = a.id AND x.source_id = :sourceId))" +
+            NEWEST + " LIMIT :limit",
+    )
     abstract fun cards(
         topic: String?,
+        sourceId: Long?,
         limit: Int,
     ): Flow<List<ArticleCard>>
 
     @Query(CARDS + "WHERE a.saved_at IS NOT NULL ORDER BY a.saved_at DESC")
     abstract fun saved(): Flow<List<ArticleCard>>
-
-    /** [at] より後（同時刻は含まない）に届いた記事（公開日時の新しい順） */
-    @Query(CARDS + "WHERE a.fetched_at > :at" + NEWEST + " LIMIT :limit")
-    abstract suspend fun arrivedSince(
-        at: Long,
-        limit: Int,
-    ): List<ArticleCard>
 
     /** [ids] の並びのまま返す。消えた記事は飛ばす。件数の上限はない */
     suspend fun cardsById(ids: List<Long>): List<ArticleCard> {

@@ -3,7 +3,6 @@ package io.github.caffelatte23.coranto.home
 import androidx.room.Room
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.TestViewModels
-import io.github.caffelatte23.coranto.core.items
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.CorantoDb
@@ -59,43 +58,42 @@ class RefreshTest {
     private suspend fun HomeViewModel.await(condition: (HomeState) -> Boolean) =
         withTimeout(30_000) { state.first(condition) }
 
-    private fun List<io.github.caffelatte23.coranto.core.Block>.ids() = flatMap { it.items }.map { it.id }
+    private fun HomeState.ids() = rows.map { it.item.id }
 
     @Test
-    fun refreshPutsNewArticlesOnTop() =
+    fun refreshPutsNewOnTop() =
         runBlocking {
-            add(1, 1)
+            val first = add(1, 1)
             var third = 0L
             val model =
                 model {
                     third = add(3, 300)
                     it()
                 }
-            val before = model.await { it.blocks.isNotEmpty() }
+            model.await { it.rows.isNotEmpty() }
             // 後ろで届いたもの
             val second = add(2, 200)
             clock = 250
 
             model.refresh()
-            val after = model.await { it.message != null && it.arrived.isNotEmpty() }
+            val after = model.await { it.message != null && it.rows.size > 1 }
 
-            assertEquals(listOf(third, second), after.arrived.ids())
-            assertEquals(before.blocks, after.blocks)
+            assertEquals(listOf(third, second, first), after.ids())
             assertEquals("2件届きました", after.message)
         }
 
     @Test
-    fun refreshWithoutNews() =
+    fun refreshWithNothingNewKeepsRows() =
         runBlocking {
             add(1, 1)
             val model = model()
-            model.await { it.blocks.isNotEmpty() }
+            val before = model.await { it.rows.isNotEmpty() }
 
             model.refresh()
 
             val after = model.await { it.message != null }
             assertEquals(app.getString(R.string.refresh_none), after.message)
-            assertEquals(emptyList<Long>(), after.arrived.ids())
+            assertEquals(before.rows, after.rows)
         }
 
     @Test
@@ -104,13 +102,14 @@ class RefreshTest {
             add(1, 1)
             db.sourceDao().insert(Source(feedUrl = "https://example.com/f", title = "F", error = "network"))
             val model = model()
-            val before = model.await { it.blocks.isNotEmpty() }
+            val before = model.await { it.rows.isNotEmpty() }
 
             model.refresh()
 
             val after = model.await { it.message != null }
             assertEquals("つながりませんでした", after.message)
-            assertEquals(before.blocks, after.blocks)
+            assertEquals(before.rows, after.rows)
+            assertEquals(true, after.offline)
         }
 
     @Test
@@ -122,26 +121,10 @@ class RefreshTest {
                     it()
                     awaitCancellation()
                 }
-            model.await { it.blocks.isNotEmpty() }
+            model.await { it.rows.isNotEmpty() }
 
             model.refresh()
 
             assertEquals(false, model.await { it.message != null }.refreshing)
-        }
-
-    @Test
-    fun rebuildClearsArrived() =
-        runBlocking {
-            add(1, 1)
-            val model = model()
-            model.await { it.blocks.isNotEmpty() }
-            val second = add(2, 200)
-            model.refresh()
-            model.await { it.arrived.isNotEmpty() }
-
-            model.rebuild()
-
-            val after = model.await { second in it.blocks.ids() }
-            assertEquals(emptyList<Long>(), after.arrived.ids())
         }
 }

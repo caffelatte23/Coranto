@@ -58,7 +58,7 @@ class TimeTextTest {
     }
 
     @Test
-    fun sourceTextShowsOtherSourcesOrHost() {
+    fun sourceTextShowsNameOrHost() {
         var actual = emptyList<String>()
 
         compose.setContent {
@@ -66,7 +66,7 @@ class TimeTextTest {
         }
         compose.waitForIdle()
 
-        assertEquals(listOf("Zenn　ほか2件", "Zenn", "example.com"), actual)
+        assertEquals(listOf("Zenn", "Zenn", "example.com"), actual)
     }
 
     private fun card(

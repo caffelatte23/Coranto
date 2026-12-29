@@ -55,7 +55,7 @@ class DaosTest {
         sourceId: Long,
     ) = links.insert(ArticleSource(articleId, sourceId, "entry-$articleId"))
 
-    private suspend fun titles() = articles.cards(null, 100).first().map { it.title }
+    private suspend fun titles() = articles.cards(null, null, 100).first().map { it.title }
 
     @Test
     fun cardsAreNewestFirst() =
@@ -65,7 +65,7 @@ class DaosTest {
             article("second", publishedAt = 2)
 
             assertEquals(listOf("second", "first", "old"), titles())
-            assertEquals(listOf("second"), articles.cards(null, 1).first().map { it.title })
+            assertEquals(listOf("second"), articles.cards(null, null, 1).first().map { it.title })
         }
 
     @Test
@@ -75,8 +75,24 @@ class DaosTest {
             article("w", topic = "Web")
             article("n")
 
-            assertEquals(listOf("a"), articles.cards("AI", 100).first().map { it.title })
+            assertEquals(listOf("a"), articles.cards("AI", null, 100).first().map { it.title })
             assertEquals(3, titles().size)
+        }
+
+    @Test
+    fun cardsFilterBySource() =
+        runBlocking {
+            val first = source("first")
+            val second = source("second")
+            val both = article("both", publishedAt = 2)
+            link(both, first)
+            link(both, second)
+            link(article("only", publishedAt = 1), first)
+
+            val cards = articles.cards(null, second, 100).first()
+
+            assertEquals(listOf("both"), cards.map { it.title })
+            assertEquals(first, cards.single().sourceId)
         }
 
     @Test
@@ -88,7 +104,7 @@ class DaosTest {
             link(id, second)
             link(id, first)
 
-            val card = articles.cards(null, 1).first().single()
+            val card = articles.cards(null, null, 1).first().single()
 
             assertEquals("first", card.sourceName)
             assertEquals(2, card.sourceCount)
@@ -102,17 +118,6 @@ class DaosTest {
             article("unsaved")
 
             assertEquals(listOf("later", "earlier"), articles.saved().first().map { it.title })
-        }
-
-    @Test
-    fun arrivedSinceExcludesTheBoundary() =
-        runBlocking {
-            article("a", publishedAt = 3, fetchedAt = 10)
-            article("b", publishedAt = 1, fetchedAt = 20)
-            article("c", publishedAt = 2, fetchedAt = 30)
-
-            assertEquals(listOf("c", "b"), articles.arrivedSince(10, 10).map { it.title })
-            assertEquals(listOf("c"), articles.arrivedSince(10, 1).map { it.title })
         }
 
     @Test
@@ -144,7 +149,7 @@ class DaosTest {
 
             articles.deleteOrphans()
 
-            val card = articles.cards(null, 100).first().single()
+            val card = articles.cards(null, null, 100).first().single()
             assertEquals("kept", card.title)
             assertNull(card.sourceName)
             assertEquals(0, card.sourceCount)

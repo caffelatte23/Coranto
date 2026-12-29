@@ -35,13 +35,6 @@ fun timeText(
 }
 
 /** 出典の名前。ソースを消した記事は URL のホスト名 */
-@Composable
-fun sourceText(card: ArticleCard): String {
+fun sourceText(card: ArticleCard): String =
     // urlKey はホスト名で始まる
-    val name = card.sourceName ?: urlKey(card.url).orEmpty().substringBefore('/').substringBefore('?')
-    return if (card.sourceCount > 1) {
-        stringResource(R.string.source_more, name, card.sourceCount - 1)
-    } else {
-        name
-    }
-}
+    card.sourceName ?: urlKey(card.url).orEmpty().substringBefore('/').substringBefore('?')

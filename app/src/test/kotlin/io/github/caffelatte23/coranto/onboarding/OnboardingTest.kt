@@ -221,12 +221,12 @@ class OnboardingScreenTest {
     fun emptyMessageWaitsForTheFirstFetch() {
         container.firstFetch.value = FirstFetch.Running
         main()
-        waitFor("刷っています")
+        waitFor("取得しています")
         assertEquals(false, has("まだ記事がありません"))
 
         container.firstFetch.value = FirstFetch.Finished
         waitFor("まだ記事がありません")
-        assertEquals(false, has("刷っています"))
+        assertEquals(false, has("取得しています"))
     }
 
     @Test

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // 選択中の印の幅。項目の 30%〜70%
-private const val BAR = 0.4f
+private const val BAR = 0.3f
 
 // 地の色の明るさがこれ未満なら、ダークのテーマ
 private const val DARK = 0.5f
@@ -99,11 +100,11 @@ fun MainScreen(
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
-                            if (state.blocks.isNotEmpty()) FirstHint(container, swipes)
+                            if (state.rows.isNotEmpty()) FirstHint(container, swipes)
                             Message(state.message, snack, home::messageShown)
                             Home(
                                 state.copy(firstFetching = fetching),
-                                home::select,
+                                home::show,
                                 now,
                                 onSettings = onSettings,
                                 swipes = swipes,
@@ -182,7 +183,7 @@ private fun BottomNav(
     val colors = CorantoTheme.colors
     Column(modifier) {
         Hairline()
-        Row(Modifier.padding(horizontal = 16.dp).height(IntrinsicSize.Min)) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
             MainTab.entries.forEach { tab ->
                 val on = tab == selected
                 val label =
@@ -195,26 +196,32 @@ private fun BottomNav(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .heightIn(min = 57.dp)
+                        .heightIn(min = 58.dp)
                         .selectable(on, role = Role.Tab) { onSelect(tab) },
                     Alignment.Center,
                 ) {
+                    val style =
+                        (if (on) CorantoTheme.type.label else CorantoTheme.type.meta).copy(
+                            color = if (on) colors.ink else colors.mut,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    // 端末の文字が大きくても、1行に収まる大きさまで縮める
                     BasicText(
                         stringResource(label),
-                        style =
-                            (if (on) CorantoTheme.type.tile else CorantoTheme.type.meta).copy(
-                                color = if (on) colors.ink else colors.mut,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center,
-                            ),
+                        Modifier.padding(horizontal = 4.dp),
+                        style = style,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
                     )
                     if (on) {
                         Box(
                             Modifier
                                 .align(Alignment.TopCenter)
                                 .fillMaxWidth(BAR)
-                                .height(3.dp)
-                                .background(colors.co),
+                                .height(2.dp)
+                                .background(colors.accent),
                         )
                     }
                 }

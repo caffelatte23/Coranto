@@ -1,12 +1,12 @@
 package io.github.caffelatte23.coranto.saved
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,19 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
-import io.github.caffelatte23.coranto.core.faceColors
 import io.github.caffelatte23.coranto.data.db.ArticleCard
-import io.github.caffelatte23.coranto.home.Face
-import io.github.caffelatte23.coranto.home.FaceShape
+import io.github.caffelatte23.coranto.home.FeedLine
 import io.github.caffelatte23.coranto.home.aboutMinutes
 import io.github.caffelatte23.coranto.home.settle
 import io.github.caffelatte23.coranto.theme.CorantoTheme
-import io.github.caffelatte23.coranto.theme.face
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.SavedSwipe
 import io.github.caffelatte23.coranto.ui.Swipes
-
-private const val GROUP = 3
 
 @Composable
 fun SavedScreen(
@@ -109,7 +104,7 @@ private fun Tab(
             (if (selected) CorantoTheme.type.tile else CorantoTheme.type.meta)
                 .copy(color = if (selected) colors.ink else colors.mut, fontSize = 15.sp, lineHeight = 22.sp),
         )
-        Box(Modifier.fillMaxWidth().height(4.dp).background(if (selected) colors.co else colors.bg))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(if (selected) colors.ink else colors.bg))
     }
 }
 
@@ -146,10 +141,7 @@ private fun LazyListScope.done(
     onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
 ) {
-    items(cards, key = { it.id }) {
-        Saved(it, FaceShape.Wide, onOpen, stringResource(R.string.saved_read), swipes, Modifier.row())
-    }
-    item { Box(Modifier.height(24.dp)) }
+    items(cards, key = { it.id }) { Saved(it, onOpen, stringResource(R.string.saved_read), swipes) }
 }
 
 private fun LazyListScope.todo(
@@ -158,34 +150,21 @@ private fun LazyListScope.todo(
     swipes: Swipes?,
 ) {
     if (state.quick.isNotEmpty()) {
-        item { Section(stringResource(R.string.saved_quick), Modifier.padding(start = 16.dp, top = 18.dp)) }
-        items(state.quick.chunked(GROUP), key = { it.first().id }) { Group(it, onOpen, swipes) }
-        item { Box(Modifier.height(24.dp)) }
+        item { Section(stringResource(R.string.saved_quick)) }
+        items(state.quick, key = { it.id }) { Saved(it, onOpen, aboutMinutes(it), swipes) }
     }
-    val first = state.long.firstOrNull()
-    if (first != null) {
-        item {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Box(Modifier.fillMaxWidth().height(3.dp).background(CorantoTheme.colors.ink))
-                Section(stringResource(R.string.saved_long), Modifier.padding(top = 12.dp, bottom = 12.dp))
-                Saved(first, FaceShape.Hero, onOpen, aboutMinutes(first), swipes)
-            }
-        }
-        items(state.long.drop(1), key = { it.id }) {
-            Saved(it, FaceShape.Wide, onOpen, aboutMinutes(it), swipes, Modifier.row())
-        }
-        item { Box(Modifier.height(24.dp)) }
+    if (state.long.isNotEmpty()) {
+        item { Section(stringResource(R.string.saved_long)) }
+        items(state.long, key = { it.id }) { Saved(it, onOpen, aboutMinutes(it), swipes) }
     }
     item {
         BasicText(
             stringResource(R.string.saved_note),
-            Modifier.fillMaxWidth().background(CorantoTheme.colors.band).padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             CorantoTheme.type.meta.copy(color = CorantoTheme.colors.mut, fontSize = 13.sp, lineHeight = 20.sp),
         )
     }
 }
-
-private fun Modifier.row() = padding(start = 16.dp, end = 16.dp, top = 14.dp)
 
 @Composable
 private fun Section(
@@ -194,7 +173,7 @@ private fun Section(
 ) {
     BasicText(
         title,
-        modifier.semantics { heading() },
+        modifier.padding(start = 16.dp, top = 18.dp).semantics { heading() },
         CorantoTheme.type.section.copy(color = CorantoTheme.colors.ink, fontSize = 20.sp),
     )
 }
@@ -202,48 +181,19 @@ private fun Section(
 @Composable
 private fun Saved(
     card: ArticleCard,
-    shape: FaceShape,
     onOpen: (ArticleCard) -> Unit,
     note: String,
     swipes: Swipes?,
-    modifier: Modifier = Modifier,
-    color: Int = faceColors(listOf(card.id)).single(),
 ) {
-    SavedSwipe(card, swipes, modifier) {
-        Face(card, shape, CorantoTheme.colors.face(color), { onOpen(card) }, it, note = note)
-    }
-}
-
-/** 5分で読める棚は3件ずつ組む。3件は縦長と小2つ、2件は縦長2つ、1件は横長 */
-@Composable
-private fun Group(
-    cards: List<ArticleCard>,
-    onOpen: (ArticleCard) -> Unit,
-    swipes: Swipes?,
-) {
-    if (cards.size == 1) {
-        Saved(cards[0], FaceShape.Wide, onOpen, aboutMinutes(cards[0]), swipes, Modifier.row())
-        return
-    }
-    val colors = faceColors(cards.map { it.id })
-    Row(Modifier.row().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
-        val side = Modifier.weight(1f).fillMaxHeight()
-
-        @Composable
-        fun Tile(
-            index: Int,
-            shape: FaceShape,
-            modifier: Modifier = Modifier,
-        ) = Saved(cards[index], shape, onOpen, aboutMinutes(cards[index]), swipes, modifier, colors[index])
-
-        Box(side, propagateMinConstraints = true) { Tile(0, FaceShape.Tall, Modifier) }
-        if (cards.size == GROUP) {
-            Column(side, Arrangement.spacedBy(10.dp)) {
-                Tile(1, FaceShape.Small, Modifier.fillMaxWidth())
-                Tile(2, FaceShape.Small, Modifier.fillMaxWidth().weight(1f))
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        SavedSwipe(card, swipes) {
+            // この一覧はすべて保存した記事なので、「保存済み」は出さない
+            FeedLine(card.copy(savedAt = null), it.clickable(role = Role.Button) { onOpen(card) }) {
+                if (note.isNotEmpty()) {
+                    BasicText(note, style = CorantoTheme.type.meta.copy(color = CorantoTheme.colors.mut))
+                }
             }
-        } else {
-            Box(side, propagateMinConstraints = true) { Tile(1, FaceShape.Tall, Modifier) }
         }
+        Hairline()
     }
 }
