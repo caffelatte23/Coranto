@@ -1,7 +1,6 @@
 package io.github.caffelatte23.coranto.sources
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +28,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
+import io.github.caffelatte23.coranto.ui.OutlineButton
+import io.github.caffelatte23.coranto.ui.SectionLabel
 import io.github.caffelatte23.coranto.ui.timeText
 import java.time.ZoneId
 
@@ -55,19 +57,14 @@ fun SourcesScreen(
     modifier: Modifier = Modifier,
 ) {
     var opened by rememberSaveable { mutableStateOf<Long?>(null) }
-    val colors = CorantoTheme.colors
     Column(modifier.fillMaxSize()) {
         Title(actions.onAdd)
         LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
             item {
-                Column(Modifier.padding(top = 8.dp)) {
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
-                    BasicText(
-                        stringResource(R.string.sources_feeds),
-                        Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
-                        CorantoTheme.type.section.copy(color = colors.ink),
-                    )
-                }
+                SectionLabel(
+                    stringResource(R.string.sources_feeds),
+                    count = stringResource(R.string.sources_count, rows.size),
+                )
             }
             items(rows, key = { it.source.id }) { row ->
                 SourceItem(row, { opened = row.source.id }, actions.onRetry, now)
@@ -89,36 +86,50 @@ private fun SourceItem(
 ) {
     val colors = CorantoTheme.colors
     Column(modifier) {
-        Row(Modifier.heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).padding(vertical = 12.dp),
-                Arrangement.spacedBy(14.dp),
+                Modifier
+                    .weight(
+                        1f,
+                    ).clickable(role = Role.Button, onClick = onOpen)
+                    .heightIn(min = 64.dp)
+                    .padding(vertical = 8.dp),
+                Arrangement.spacedBy(12.dp),
                 Alignment.CenterVertically,
             ) {
                 SourceMark(row.source.title, row.source.id, 36.dp)
                 Column {
                     BasicText(
                         row.source.title,
-                        style = CorantoTheme.type.tile.copy(color = colors.ink),
+                        style = CorantoTheme.type.row.copy(color = colors.ink),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    BasicText(status(row, now), style = CorantoTheme.type.meta.copy(color = colors.mut))
+                    val update = status(row, now)
+                    val text =
+                        if (row.source.notify) {
+                            stringResource(
+                                R.string.sources_with_notify,
+                                update,
+                                stringResource(R.string.sources_notify),
+                            )
+                        } else {
+                            update
+                        }
+                    val failed = !row.fetching && row.source.error != null
+                    BasicText(
+                        text,
+                        style = CorantoTheme.type.meta.copy(color = if (failed) colors.accent else colors.mut),
+                    )
                 }
             }
             if (row.fetching || row.source.error != null) {
-                Box(
-                    Modifier
-                        .padding(start = 14.dp)
-                        .heightIn(min = 48.dp)
-                        .background(colors.co)
-                        .clickable(enabled = !row.fetching, role = Role.Button) { onRetry(row.source.id) }
-                        .padding(horizontal = 14.dp),
-                    Alignment.Center,
-                ) {
-                    BasicText(
-                        stringResource(if (row.fetching) R.string.sources_busy else R.string.sources_retry),
-                        style = CorantoTheme.type.tile.copy(color = colors.tx, fontSize = 13.sp),
-                    )
-                }
+                OutlineButton(
+                    stringResource(if (row.fetching) R.string.sources_busy else R.string.sources_retry),
+                    onClick = { onRetry(row.source.id) },
+                    modifier = Modifier.padding(start = 8.dp),
+                    enabled = !row.fetching,
+                )
             }
         }
         Hairline()
@@ -149,11 +160,14 @@ private fun Title(
     modifier: Modifier = Modifier,
 ) {
     val colors = CorantoTheme.colors
-    Row(modifier.padding(start = 16.dp, top = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         BasicText(
             stringResource(R.string.nav_sources),
             Modifier.weight(1f).semantics { heading() },
-            CorantoTheme.type.logo.copy(color = colors.ink, fontSize = 28.sp, letterSpacing = (-0.02).em),
+            CorantoTheme.type.title.copy(color = colors.ink),
         )
         val label = stringResource(R.string.add_title)
         Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onAdd), Alignment.Center) {

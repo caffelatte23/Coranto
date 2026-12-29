@@ -5,15 +5,22 @@ import androidx.activity.ComponentDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
+import io.github.caffelatte23.coranto.theme.colorsOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -65,13 +72,45 @@ class SourcesScreenTest {
     }
 
     @Test
-    fun retryButtonOnlyOnError() {
+    fun retryOnlyOnError() {
         show(row(1), row(2, error = "network"))
 
         compose.onAllNodesWithText("再試行").fetchSemanticsNodes().let { assertEquals(1, it.size) }
         compose.onNodeWithText("再試行").performClick()
 
         assertEquals(listOf("retry 2"), calls)
+    }
+
+    @Test
+    fun notifyShownInRow() {
+        val item = row(1)
+        show(item.copy(source = item.source.copy(notify = true)))
+        compose.onNodeWithText("8分前に更新・新着を知らせる").assertIsDisplayed()
+    }
+
+    @Test
+    fun errorTextIsAccent() {
+        show(row(1, error = "http"))
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(
+                "取得できませんでした",
+                useUnmergedTree = true,
+            ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                check(it(layouts))
+            }
+        assertEquals(
+            colorsOf(ThemeName.Light).accent,
+            layouts
+                .single()
+                .layoutInput.style.color,
+        )
+    }
+
+    @Test
+    fun touchTargets() {
+        show(row(1, error = "http"))
+        compose.onNodeWithText("再試行").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
     }
 
     @Test
