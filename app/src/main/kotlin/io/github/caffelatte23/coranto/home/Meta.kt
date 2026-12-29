@@ -19,12 +19,13 @@ import io.github.caffelatte23.coranto.ui.sourceText
 import io.github.caffelatte23.coranto.ui.timeText
 import java.time.ZoneId
 
-/** 出典の印と「出典・時刻・ほかN件・保存済み」。既読は見た目に出さず、読み上げにだけ足す */
+/** 出典の印と「出典・時刻・ほかN件・保存済み」。[time] が null なら時刻を出さない。既読は見た目に出さず、読み上げにだけ足す */
 @Composable
 fun ArticleMeta(
     card: ArticleCard,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
+    time: String? = timeText(card.publishedAt, now, ZoneId.systemDefault()),
 ) {
     val source = sourceText(card)
     val separator = stringResource(R.string.meta_separator)
@@ -32,7 +33,7 @@ fun ArticleMeta(
         if (card.sourceCount > 1) stringResource(R.string.source_more, card.sourceCount - 1) else null
     val saved = if (card.savedAt != null) stringResource(R.string.face_saved) else null
     val shown =
-        listOfNotNull(source, timeText(card.publishedAt, now, ZoneId.systemDefault()), more, saved)
+        listOfNotNull(source, time, more, saved)
             .joinToString(separator)
     val spoken = if (card.readAt == null) shown else shown + separator + stringResource(R.string.meta_read)
     Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -45,6 +46,6 @@ fun ArticleMeta(
     }
 }
 
-/** 時刻の代わりに出す読む時間。わからなければ空 */
+/** 時刻の代わりに出す読む時間。わからなければ null */
 @Composable
-fun aboutMinutes(card: ArticleCard): String = card.minutes?.let { stringResource(R.string.saved_minutes, it) }.orEmpty()
+fun aboutMinutes(card: ArticleCard): String? = card.minutes?.let { stringResource(R.string.saved_minutes, it) }

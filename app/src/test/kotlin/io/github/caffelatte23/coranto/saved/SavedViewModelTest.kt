@@ -1,18 +1,23 @@
 package io.github.caffelatte23.coranto.saved
 
 import androidx.room.Room
+import io.github.caffelatte23.coranto.ArticleActions
 import io.github.caffelatte23.coranto.TestViewModels
 import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.CorantoDb
+import io.github.caffelatte23.coranto.data.page.PageLoader
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -32,9 +37,11 @@ class SavedViewModelTest {
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     @After
     fun close() {
-        models.close(db)
+        models.close(db, scope)
     }
 
     private suspend fun add(
@@ -61,7 +68,7 @@ class SavedViewModelTest {
     private fun List<ArticleCard>.ids() = map { it.id }
 
     @Test
-    fun splitsByMinutesAndRead() =
+    fun splitsByFiveMinutes() =
         runBlocking {
             val five = add(1, 5)
             val six = add(2, 6)
@@ -74,5 +81,19 @@ class SavedViewModelTest {
             assertEquals(listOf(five), state.quick.ids())
             assertEquals(listOf(unknown, six), state.long.ids())
             assertEquals(listOf(done), state.done.ids())
+        }
+
+    @Test
+    fun savingAgainMovesBack() =
+        runBlocking {
+            val id = add(1, 3, readAt = 9)
+            val model = models.track(SavedViewModel(articles))
+            model.await { it.done.ids() == listOf(id) }
+            val pages = PageLoader(OkHttpClient(), articles, { 0L }) { false }
+
+            ArticleActions(articles, pages, scope) { 20L }.save(id, true)
+
+            val state = model.await { it.done.isEmpty() }
+            assertEquals(listOf(id), state.quick.ids())
         }
 }

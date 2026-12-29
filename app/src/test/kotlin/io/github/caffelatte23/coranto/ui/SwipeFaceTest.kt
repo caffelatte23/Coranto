@@ -33,8 +33,6 @@ import io.github.caffelatte23.coranto.data.db.Article
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.page.PageLoader
-import io.github.caffelatte23.coranto.saved.SavedScreen
-import io.github.caffelatte23.coranto.saved.SavedState
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import io.github.caffelatte23.coranto.theme.colorsOf
@@ -271,29 +269,6 @@ class SwipeFaceTest {
         compose.waitForIdle()
         assertTrue(colors.field in drawn())
         assertTrue(colors.accent in drawn())
-    }
-
-    @Test
-    fun savedListOffersReadAndRemove() {
-        val id = insert(savedAt = 5)
-        show {
-            SavedScreen(
-                SavedState(emptyList(), listOf(card(id, savedAt = 5)), emptyList()),
-                {},
-                swipes = swipes,
-            )
-        }
-        val actions =
-            compose
-                .onNodeWithText("記事")
-                .fetchSemanticsNode()
-                .config[SemanticsActions.CustomActions]
-        assertEquals(listOf("読んだ", "外す"), actions.map { it.label })
-
-        compose.runOnIdle { actions.first().action() }
-        waitFor { marks(id) == (9L to 5L) }
-        compose.runOnIdle { actions.last().action() }
-        waitFor { marks(id) == (9L to null) }
     }
 
     @Test

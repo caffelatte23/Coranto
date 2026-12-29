@@ -109,7 +109,7 @@ fun MainScreen(
                         }
 
                         MainTab.Saved -> {
-                            SavedRoute(container, swipes, open, host)
+                            SavedRoute(container, open, host)
                         }
 
                         MainTab.Sources -> {
@@ -166,14 +166,13 @@ private fun opener(
 @Composable
 private fun SavedRoute(
     container: Container,
-    swipes: Swipes,
     onOpen: (ArticleCard) -> Unit,
     host: MenuHost,
     model: SavedViewModel = viewModel { SavedViewModel(container.db.articleDao()) },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     state?.let { saved ->
-        SavedScreen(saved, onOpen, swipes = swipes, menu = host.menu)
+        SavedScreen(saved, onOpen, menu = host.menu)
         host.Show { id -> (saved.quick + saved.long + saved.done).find { it.id == id } }
     }
 }

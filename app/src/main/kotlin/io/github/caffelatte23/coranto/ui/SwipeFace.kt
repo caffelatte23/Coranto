@@ -2,7 +2,6 @@ package io.github.caffelatte23.coranto.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -12,19 +11,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -61,9 +55,6 @@ private val Limit = 110.dp
 
 /** これを超えて動かした分は、ゆっくり付いてくる */
 private const val DRAG = 0.3f
-private const val VANISH = 200
-private const val EXIT = 0.6f
-private val fade = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 private const val BACK = 380
 private val spring = CubicBezierEasing(0.25f, 1.45f, 0.45f, 1f)
 
@@ -74,7 +65,6 @@ fun swipeLimit(width: Dp): Dp = min(width * SHARE, Limit)
 
 data class SwipeAction(
     val label: String,
-    val vanishes: Boolean = false,
     val run: suspend () -> Unit,
 )
 
@@ -83,47 +73,23 @@ private class SwipeState(
     private val scope: CoroutineScope,
     val right: State<SwipeAction?>,
     val left: State<SwipeAction?>,
-    val layer: GraphicsLayer,
 ) {
     val offset = Animatable(0f)
-    var gone by mutableFloatStateOf(0f)
     var placed: LayoutCoordinates? = null
 
-    private var leaving = false
-
-    fun run(
-        action: SwipeAction,
-        swipe: Boolean = false,
-    ) {
-        if (leaving) return
-        leaving = swipe && action.vanishes
-        scope.launch {
-            try {
-                if (leaving) {
-                    animate(0f, 1f, animationSpec = tween(VANISH, easing = fade)) { value, _ -> gone = value }
-                }
-            } finally {
-                // 途中でタブを離れても、確定した操作は反映する。
-                action.run()
-            }
-        }
+    fun run(action: SwipeAction) {
+        scope.launch { action.run() }
     }
 
     fun follow(to: Float) {
-        if (leaving) return
         scope.launch { offset.snapTo(to) }
     }
 
-    /** 一覧に残る面だけ、離した位置から元に戻す */
     fun release(
         moved: Float,
         limit: Float,
     ) {
-        if (abs(moved) >= limit) {
-            val action = (if (moved > 0) right else left).value
-            if (action != null) run(action, swipe = true)
-            if (action?.vanishes == true) return
-        }
+        if (abs(moved) >= limit) (if (moved > 0) right else left).value?.let(::run)
         scope.launch { offset.animateTo(0f, tween(BACK, easing = spring)) }
     }
 }
@@ -163,7 +129,7 @@ private fun Modifier.ground(
 ) = drawWithContent {
     val at = state.offset.value
     val action = (if (at > 0) state.right else state.left).value
-    if (state.gone == 0f && at != 0f && action != null) {
+    if (at != 0f && action != null) {
         val hit = abs(at) >= swipeLimit(size.width.toDp()).toPx()
         drawRect(colors.field)
         drawLabel(measurer, action.label, style.copy(color = if (hit) colors.accent else colors.mut), at > 0)
@@ -186,8 +152,7 @@ fun SwipeFace(
     val scope = rememberCoroutineScope()
     val toRight = rememberUpdatedState(right)
     val toLeft = rememberUpdatedState(left)
-    val layer = rememberGraphicsLayer()
-    val state = remember(scope, layer) { SwipeState(scope, toRight, toLeft, layer) }
+    val state = remember(scope) { SwipeState(scope, toRight, toLeft) }
     val haptic by rememberUpdatedState(LocalHapticFeedback.current)
     val window by rememberUpdatedState(LocalWindowInfo.current)
     val colors = CorantoTheme.colors
@@ -214,12 +179,6 @@ fun SwipeFace(
             Modifier
                 .semantics { if (actions.isNotEmpty()) customActions = actions }
                 .offset { IntOffset(state.offset.value.roundToInt(), 0) }
-                .drawWithContent {
-                    layer.alpha = 1f - state.gone
-                    layer.translationX = (-size.width * EXIT - state.offset.value) * state.gone
-                    layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(layer)
-                }
                 // 地の色がない面は、下の文字が透けないようにする
                 .background(colors.bg),
         )

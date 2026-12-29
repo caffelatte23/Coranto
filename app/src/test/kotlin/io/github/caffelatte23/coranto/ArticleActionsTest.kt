@@ -77,7 +77,7 @@ class ArticleActionsTest {
         runBlocking {
             val id = add(readAt = 11, savedAt = 22)
 
-            val undo = actions.remove(id)
+            val undo = actions.save(id, false)
             assertEquals(11L to null, marks(id))
             undo.run()
 

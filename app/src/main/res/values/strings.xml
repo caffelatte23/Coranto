@@ -27,12 +27,9 @@
     <string name="saved_quick">5分で読める</string>
     <string name="saved_long">じっくり読む</string>
     <string name="saved_minutes">約%1$d分</string>
-    <string name="saved_read">読みました</string>
-    <string name="saved_note">読み終わった記事は「読んだ」に移ります。</string>
-    <string name="saved_empty_todo">とっておいた記事はありません</string>
-    <string name="saved_empty_todo_hint">ホームの記事を右へ動かすと、ここに入ります。</string>
-    <string name="saved_empty_done">まだ読み終えた記事はありません</string>
-    <string name="saved_empty_done_hint">最後まで読んだ記事が、ここに並びます。</string>
+    <string name="saved_note">開いた記事は「読んだ」に移ります。長押しで外せます。</string>
+    <string name="saved_empty_todo">ホームで記事を右へ動かすか、長押しのメニューから保存できます。</string>
+    <string name="saved_empty_done">読んだ記事はまだありません。</string>
     <string name="snack_saved">あとで読むに入れました</string>
     <string name="snack_undo">元に戻す</string>
     <string name="sheet_close">閉じる</string>
@@ -100,10 +97,8 @@
     <string name="swipe_unsave">保存を外す</string>
     <string name="swipe_read">既読</string>
     <string name="swipe_unread">未読に戻す</string>
-    <string name="swipe_remove">外す</string>
     <string name="snack_read">既読にしました</string>
     <string name="snack_unread">未読に戻しました</string>
-    <string name="snack_done">「読んだ」に移しました</string>
     <string name="snack_removed">あとで読むから外しました</string>
     <string name="onboarding_title">技術の新着を、画像つきで流し見する。</string>
     <string name="onboarding_note">読みたい分野を選ぶと、おすすめのソースを入れておきます。あとから変えられます。</string>
