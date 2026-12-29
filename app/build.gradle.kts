@@ -55,6 +55,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric は日本語フォント（約10MB）を直接メモリに読むので、UIテストが増えると既定の上限を超える
+        unitTests.all { it.jvmArgs("-XX:MaxDirectMemorySize=1g") }
         // e2e 用のエミュレータ。Gradle が作って起動し、終わったら止める
         managedDevices.localDevices.create("pixelApi36") {
             device = "Pixel 6"

@@ -43,11 +43,9 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.theme.CorantoColors
@@ -71,9 +69,6 @@ private val spring = CubicBezierEasing(0.25f, 1.45f, 0.45f, 1f)
 
 /** 端末の戻る操作に使われる、画面の左右の端 */
 internal val Edge = 24.dp
-
-/** これより狭い面は、下の文字を縦に並べる */
-private val Narrow = 200.dp
 
 fun swipeLimit(width: Dp): Dp = min(width * SHARE, Limit)
 
@@ -170,10 +165,8 @@ private fun Modifier.ground(
     val action = (if (at > 0) state.right else state.left).value
     if (state.gone == 0f && at != 0f && action != null) {
         val hit = abs(at) >= swipeLimit(size.width.toDp()).toPx()
-        val filled = if (at > 0) colors.co else colors.ink
-        val ink = if (at > 0) colors.tx else colors.bg
-        drawRect(if (hit) filled else colors.band)
-        drawLabel(measurer, action.label, style.copy(color = if (hit) ink else colors.mut), at > 0)
+        drawRect(colors.field)
+        drawLabel(measurer, action.label, style.copy(color = if (hit) colors.accent else colors.mut), at > 0)
     }
     drawContent()
 }
@@ -197,7 +190,7 @@ fun SwipeFace(
     val haptic by rememberUpdatedState(LocalHapticFeedback.current)
     val window by rememberUpdatedState(LocalWindowInfo.current)
     val colors = CorantoTheme.colors
-    val style = CorantoTheme.type.tile.copy(fontSize = 14.sp, lineHeight = 1.15.em, textAlign = TextAlign.Center)
+    val style = CorantoTheme.type.label.copy(fontSize = 13.5.sp)
     val measurer = rememberTextMeasurer()
     val actions =
         listOfNotNull(right, left).map {
@@ -238,9 +231,8 @@ private fun DrawScope.drawLabel(
     style: TextStyle,
     atStart: Boolean,
 ) {
-    val shown = if (size.width < Narrow.toPx()) label.toList().joinToString("\n") else label
-    val text = measurer.measure(shown, style)
-    val pad = 16.dp.toPx()
+    val text = measurer.measure(label, style)
+    val pad = 18.dp.toPx()
     val left = if (atStart) pad else size.width - pad - text.size.width
     drawText(text, topLeft = Offset(left, (size.height - text.size.height) / 2))
 }

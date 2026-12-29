@@ -152,7 +152,7 @@ class A11yTest {
         waitFor("記事1")
         audit("ホーム")
         // 引いて更新は、操作メニューからもできる
-        assertEquals(true, actions("Coranto").contains("新しい紙面を刷る"))
+        assertEquals(true, actions("Coranto").contains("新しい記事を取りに行く"))
         click("記事1")
         compose.waitUntil(30_000) { texts("記事1").any { "既読" in it } }
         choose("記事2", "保存")

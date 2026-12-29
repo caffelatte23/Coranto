@@ -11,14 +11,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,7 @@ import io.github.caffelatte23.coranto.saved.SavedScreen
 import io.github.caffelatte23.coranto.saved.SavedState
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
+import io.github.caffelatte23.coranto.theme.colorsOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +47,9 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -165,9 +171,9 @@ class SwipeFaceTest {
         assertEquals(listOf("保存", "既読"), actionLabels())
 
         drag(150f)
-        waitFor { actionLabels().first() == "保存をやめる" }
+        waitFor { actionLabels().first() == "保存を外す" }
         drag(-150f)
-        waitFor { actionLabels() == listOf("保存をやめる", "未読に戻す") }
+        waitFor { actionLabels() == listOf("保存を外す", "未読に戻す") }
     }
 
     @Test
@@ -238,6 +244,33 @@ class SwipeFaceTest {
 
         assertEquals(before, compose.onNodeWithTag("face").getBoundsInRoot())
         assertEquals(emptyList<String>(), actionLabels())
+    }
+
+    @Test
+    fun groundIsFieldAndTurnsAccentPastTheLimit() {
+        showFace(insert())
+        val colors = colorsOf(ThemeName.Light)
+
+        fun drawn() =
+            compose.onRoot().captureToImage().toPixelMap().let { map ->
+
+                buildSet { for (x in 0 until map.width) for (y in 0 until 200) add(map[x, y]) }
+            }
+
+        compose.onNodeWithTag("face").performTouchInput {
+            down(center)
+            // 1回目の動きは、横だと決めるのに使われる
+            moveBy(Offset(30.dp.toPx(), 0f))
+            moveBy(Offset(30.dp.toPx(), 0f))
+        }
+        compose.waitForIdle()
+        assertTrue(colors.field in drawn())
+        assertFalse(colors.accent in drawn())
+
+        compose.onNodeWithTag("face").performTouchInput { moveBy(Offset(100.dp.toPx(), 0f)) }
+        compose.waitForIdle()
+        assertTrue(colors.field in drawn())
+        assertTrue(colors.accent in drawn())
     }
 
     @Test

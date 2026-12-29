@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.data.db.Article
+import io.github.caffelatte23.coranto.home.PullRefresh
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.runBlocking
@@ -58,6 +60,17 @@ class MotionScaleTest {
             Thread.sleep(25)
             compose.waitForIdle()
         }
+
+    @Test
+    fun refreshRowDoesNotWaitForAnimation() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CorantoTheme(ThemeName.Light) { PullRefresh(true, {}) { row -> row() } }
+        }
+        repeat(SOON) { compose.mainClock.advanceTimeByFrame() }
+
+        compose.onNodeWithText("新しい記事を取りに行っています").assertIsDisplayed()
+    }
 
     @Test
     fun savedSwipeDoesNotWaitForAnimation() {

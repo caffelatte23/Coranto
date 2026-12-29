@@ -64,9 +64,6 @@ class Container(
 
     val firstFetch = MutableStateFlow(FirstFetch.Idle)
 
-    /** 左右に動かせることの案内を、まだ出していない */
-    val showHint = MutableStateFlow(false)
-
     /** 画面を閉じても続ける処理に使う */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }

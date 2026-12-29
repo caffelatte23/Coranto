@@ -1,7 +1,9 @@
 package io.github.caffelatte23.coranto.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,28 +13,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -41,7 +45,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import io.github.caffelatte23.coranto.R
@@ -51,6 +54,7 @@ import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.HomeSwipe
 import io.github.caffelatte23.coranto.ui.Swipes
+import kotlinx.coroutines.launch
 
 /** 選んだ分野は、プロセスが作り直されても戻す。ソースでの絞り込みは、×と端末の戻るで分野に戻る */
 @Composable
@@ -103,56 +107,93 @@ fun HomeScreen(
     if (!state.loaded) return
     val holder = rememberSaveableStateHolder()
     val chipScroll = rememberScrollState()
-    val press = rememberPress(state.refreshing, onRefresh)
     val side = if (rememberForward(state)) SIDE else -SIDE
     val key = state.filter.toString()
     val moved = Modifier.settle(key, x = side)
     // 画面の外に出たカードが戻っても、高さが変わらないように覚える
     val broken = remember(state.rows) { mutableStateListOf<Long>() }
-    holder.SaveableStateProvider(key) {
-        // 分野ごとに、スクロールした位置を残す
-        val list = rememberLazyListState()
-        LazyColumn(modifier.fillMaxSize().nestedScroll(press), list, PaddingValues(bottom = 24.dp)) {
-            item("header") { Header(onSettings, onRefresh) }
-            stickyHeader("filter") {
-                val filter = state.filter
-                if (filter is HomeFilter.BySource) {
-                    SourceFilterBar(filter.title, onLeaveSource)
-                } else {
-                    TopicChips(state.topics, filter, onShow, chipScroll)
-                }
-            }
-            item("press") { PressPanel(press, state.refreshing) }
-            if (state.rows.isEmpty()) item("empty") { Empty(state) }
-            itemsIndexed(state.rows, { _, row -> row.item.id }) { index, row ->
-                val card = state.cards.getValue(row.item.id)
-                val nudge = if (index == 0 && swipes != null) Modifier.nudged(swipes) else Modifier
-                Column(nudge.then(moved).padding(horizontal = 16.dp)) {
-                    val large = row is FeedRow.Card
-                    // 行のあとのカードは、区切りの線のあとを空ける
-                    if (large && state.rows.getOrNull(index - 1) is FeedRow.Line) {
-                        Hairline()
-                        Spacer(Modifier.height(22.dp))
-                    }
-                    if (!large) Hairline()
-                    HomeSwipe(card, swipes) {
-                        if (large) {
-                            FeedCard(
-                                card,
-                                broken = card.id in broken,
-                                onImageError = { broken += card.id },
-                                onOpen = { onOpen(card.id) },
-                                modifier = it,
-                                now = now,
-                            )
-                        } else {
-                            FeedLine(card, it.clickable(role = Role.Button) { onOpen(card.id) }, now)
+    PullRefresh(state.refreshing, onRefresh, modifier.fillMaxSize()) { refreshingRow ->
+        holder.SaveableStateProvider(key) {
+            // 分野ごとに、スクロールした位置を残す
+            val list = rememberLazyListState()
+            KeepUp(list, state.rows)
+            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 24.dp)) {
+                item("header") { Header(onSettings, onRefresh) }
+                item("refreshing") { refreshingRow() }
+                stickyHeader("filter") { FilterBar(state, onShow, onLeaveSource, chipScroll) }
+                if (state.rows.isEmpty()) item("empty") { Empty(state) }
+                itemsIndexed(state.rows, { _, row -> row.item.id }) { index, row ->
+                    val card = state.cards.getValue(row.item.id)
+                    // 届いた記事だけを浮かび上がらせる。位置まで動かすと、引く指に一覧が遅れる
+                    val arrive = Modifier.animateItem(tween(ARRIVE), placementSpec = null, fadeOutSpec = null)
+                    Column(arrive.then(moved).padding(horizontal = 16.dp)) {
+                        val large = row is FeedRow.Card
+                        // 行のあとのカードは、区切りの線のあとを空ける
+                        if (large && state.rows.getOrNull(index - 1) is FeedRow.Line) {
+                            Hairline()
+                            Spacer(Modifier.height(22.dp))
                         }
+                        if (!large) Hairline()
+                        HomeSwipe(card, swipes) {
+                            if (large) {
+                                FeedCard(
+                                    card,
+                                    broken = card.id in broken,
+                                    onImageError = { broken += card.id },
+                                    onOpen = { onOpen(card.id) },
+                                    modifier = it,
+                                    now = now,
+                                )
+                            } else {
+                                FeedLine(card, it.clickable(role = Role.Button) { onOpen(card.id) }, now)
+                            }
+                        }
+                        if (large) Spacer(Modifier.height(22.dp))
                     }
-                    if (large) Spacer(Modifier.height(22.dp))
                 }
             }
         }
+    }
+}
+
+/** 先頭の記事が見えている間に記事が前に足されたら、一番上へ動かす。読み進めていれば動かさない */
+@Composable
+private fun KeepUp(
+    list: LazyListState,
+    rows: List<FeedRow>,
+) {
+    val scope = rememberCoroutineScope()
+    val before = remember { Ref<List<FeedRow>>() }
+    // 新しい並びを置く前に動くので、ここで読むのは置き換える前の位置
+    SideEffect {
+        val old = before.value
+        before.value = rows
+        if (old == null || old === rows) return@SideEffect
+        val at = list.firstVisibleItemIndex
+        if (at <= HEADERS) {
+            val arrived = old.firstOrNull()?.item?.id != rows.firstOrNull()?.item?.id
+            if (arrived) scope.launch { list.animateScrollToItem(0) }
+        } else {
+            val id = old.getOrNull(at - HEADERS)?.item?.id
+            val moved = rows.indexOfFirst { it.item.id == id } + HEADERS - at
+            // 一覧がキーで追えるのは近くの項目だけなので、大きくずれるときは位置を指定する
+            if (moved > NEARBY) list.requestScrollToItem(at + moved, list.firstVisibleItemScrollOffset)
+        }
+    }
+}
+
+@Composable
+private fun FilterBar(
+    state: HomeState,
+    onShow: (HomeFilter) -> Unit,
+    onLeaveSource: () -> Unit,
+    chipScroll: ScrollState,
+) {
+    val filter = state.filter
+    if (filter is HomeFilter.BySource) {
+        SourceFilterBar(filter.title, onLeaveSource)
+    } else {
+        TopicChips(state.topics, filter, onShow, chipScroll)
     }
 }
 
@@ -211,15 +252,11 @@ private fun Empty(state: HomeState) {
 }
 
 private const val SIDE = 16
+private const val ARRIVE = 300
+private const val NEARBY = 50
 
-private fun Modifier.nudged(swipes: Swipes) =
-    offset {
-        IntOffset(
-            swipes.nudge.value.dp
-                .roundToPx(),
-            0,
-        )
-    }
+/** 一覧の中で記事の前にある項目（題字、更新中の行、分野のチップ）の数。先頭の記事の番号でもある */
+private const val HEADERS = 3
 
 /** 右の分野へ移ったか。一覧が入ってくる向きを決める */
 @Composable
