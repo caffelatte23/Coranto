@@ -6,6 +6,7 @@
     <string name="nav_sources">ソース</string>
     <string name="chip_all">すべて</string>
     <string name="home_empty">まだ記事がありません</string>
+    <string name="home_offline">つながりませんでした。下に引くと、もう一度取りに行きます</string>
     <string name="home_empty_topic">この分野の記事はまだありません。</string>
     <string name="filter_source">%1$s の記事だけ</string>
     <string name="filter_close">絞り込みをやめる</string>

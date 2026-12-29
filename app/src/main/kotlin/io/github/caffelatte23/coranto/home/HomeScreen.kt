@@ -236,7 +236,7 @@ private fun Empty(state: HomeState) {
         when {
             state.firstFetching -> R.string.refreshing
             state.filter is HomeFilter.ByTopic -> R.string.home_empty_topic
-            state.offline -> R.string.sources_network
+            state.offline -> R.string.home_offline
             else -> R.string.home_empty
         }
     BasicText(

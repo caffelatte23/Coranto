@@ -193,7 +193,7 @@ class HomeScreenTest {
         compose.runOnIdle { state = HomeState() }
         compose.onNodeWithText("まだ記事がありません").assertIsDisplayed()
         compose.runOnIdle { state = HomeState(offline = true) }
-        compose.onNodeWithText("つながりませんでした").assertIsDisplayed()
+        compose.onNodeWithText("つながりませんでした。下に引くと、もう一度取りに行きます").assertIsDisplayed()
         compose.runOnIdle { state = HomeState(HomeFilter.ByTopic(Topic.Web), listOf(Topic.Web)) }
         compose.onNodeWithText("この分野の記事はまだありません。").assertIsDisplayed()
     }

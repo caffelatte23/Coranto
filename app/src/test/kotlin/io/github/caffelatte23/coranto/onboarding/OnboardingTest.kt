@@ -264,7 +264,7 @@ class OnboardingScreenTest {
         container.firstFetch.value = FirstFetch.Finished
         main()
 
-        waitFor("つながりませんでした")
+        waitFor("つながりませんでした。下に引くと、もう一度取りに行きます")
     }
 
     @Test
