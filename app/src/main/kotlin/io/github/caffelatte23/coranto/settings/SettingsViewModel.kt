@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.OutputStream
@@ -41,6 +42,12 @@ class SettingsViewModel(
     private val reschedule: (Settings) -> Unit,
 ) : ViewModel() {
     val settings = store.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP), null)
+
+    val notifying: StateFlow<Int> =
+        sources
+            .all()
+            .map { rows -> rows.count { it.notify } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP), 0)
 
     fun choose(theme: ThemeChoice) = change { it.copy(theme = theme) }
 
@@ -83,10 +90,10 @@ class SettingsViewModel(
 private fun <T> List<T>.after(value: T) = this[(indexOf(value) + 1) % size]
 
 class SettingsActions(
-    val onBack: () -> Unit,
     val onTheme: () -> Unit,
     val onTextSize: () -> Unit,
     val onInterval: () -> Unit,
     val onWifi: (Boolean) -> Unit,
+    val onSources: () -> Unit,
     val onExport: () -> Unit,
 )

@@ -76,6 +76,11 @@
     <string name="interval_60">1時間ごと</string>
     <string name="interval_180">3時間ごと</string>
     <string name="settings_wifi">Wi-Fi のときだけ確認する</string>
+    <string name="settings_wifi_note">記事ページの画像を取りに行くときも同じです</string>
+    <string name="settings_sources">通知するソース</string>
+    <string name="settings_sources_note">ソースの画面で、ソースごとにオンにできます</string>
+    <string name="settings_none">なし</string>
+    <string name="settings_count">%1$d件</string>
     <string name="theme_system">端末に合わせる</string>
     <string name="theme_light">ライト</string>
     <string name="theme_system_note">端末がダークモードのときはダーク、それ以外はライト</string>

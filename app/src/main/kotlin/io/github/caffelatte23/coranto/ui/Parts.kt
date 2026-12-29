@@ -50,13 +50,14 @@ fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = CorantoTheme.colors
     Box(
         modifier
             .clip(CircleShape)
-            .background(colors.ink)
-            .clickable(role = Role.Button, onClick = onClick)
+            .background(if (enabled) colors.ink else colors.mut)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 6.dp),
         Alignment.Center,

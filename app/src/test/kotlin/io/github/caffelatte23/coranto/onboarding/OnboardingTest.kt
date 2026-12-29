@@ -19,8 +19,8 @@ import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.CorantoApplication
 import io.github.caffelatte23.coranto.FirstFetch
 import io.github.caffelatte23.coranto.MainActivity
-import io.github.caffelatte23.coranto.MainScreen
 import io.github.caffelatte23.coranto.OnboardedRule
+import io.github.caffelatte23.coranto.TestMainScreen
 import io.github.caffelatte23.coranto.TestViewModels
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.data.SettingStore
@@ -197,7 +197,7 @@ class OnboardingScreenTest {
 
     private fun main() =
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
         }
 
     @Test

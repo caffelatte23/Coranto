@@ -41,7 +41,9 @@ class AiSettingsTest {
 
     private fun show() {
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { SettingsRoute(app.container, onTheme = {}, onBack = {}, keys = keys) }
+            CorantoTheme(ThemeName.Light) {
+                SettingsRoute(app.container, onTheme = {}, onBack = {}, keys = keys, onSources = {})
+            }
         }
         waitFor(row)
     }
@@ -67,10 +69,7 @@ class AiSettingsTest {
         press("キャンセル")
         press(row)
         compose.onNodeWithText("保存").assertIsNotEnabled()
-        val dummy =
-            java.util.UUID
-                .randomUUID()
-                .toString()
+        val dummy = "fake-test-input"
         compose.onNode(hasSetTextAction()).performTextInput(dummy)
         press("保存")
         waitFor("設定済み")
