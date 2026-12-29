@@ -55,6 +55,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric のフォント読み込みは、直接メモリの既定の上限（最大ヒープと同じ）では足りない
+        unitTests.all { it.jvmArgs("-XX:MaxDirectMemorySize=1g") }
         // e2e 用のエミュレータ。Gradle が作って起動し、終わったら止める
         managedDevices.localDevices.create("pixelApi36") {
             device = "Pixel 6"
