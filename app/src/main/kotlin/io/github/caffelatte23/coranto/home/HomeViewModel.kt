@@ -114,6 +114,11 @@ class HomeViewModel(
         selected.value = filter
     }
 
+    /** 画面を作り直したときに分野を戻す。ソースで絞った直後は、そのまま */
+    fun restore(filter: HomeFilter) {
+        selected.compareAndSet(HomeFilter.All, filter)
+    }
+
     fun rebuild() {
         pages.clear()
         builtAt.clear()

@@ -24,3 +24,13 @@ fun talkToClaude(
         context.startActivity(Intent.createChooser(send, null))
     }
 }
+
+/** 端末の共有シートに、題名と URL を渡す */
+fun shareArticle(
+    context: Context,
+    title: String,
+    url: String,
+) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$title\n$url")
+    context.startActivity(Intent.createChooser(send, null))
+}

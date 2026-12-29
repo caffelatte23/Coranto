@@ -74,21 +74,18 @@ fun MainScreen(
     onConsume: () -> Unit = {},
 ) {
     val holder = rememberSaveableStateHolder()
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val open = opener(container) { home.browsing = true }
+    val snack = remember { SnackState() }
+    val open = opener(container, rememberOnOpen(container, snack) { home.browsing = true })
     OpenNotice(tap, container, onConsume, { onTab(MainTab.Home) }, open)
     BackHandler(tab != MainTab.Home) { onTab(MainTab.Home) }
-    val snack = remember { SnackState() }
     val swipes = remember(container, snack) { Swipes(container.actions, snack) }
-    // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
-    LifecycleStartEffect(Unit) {
-        now = System.currentTimeMillis()
-        home.onStart(now)
-        onStopOrDispose { home.onStop(System.currentTimeMillis()) }
-    }
-
+    val host =
+        rememberMenuHost(container, swipes, onBrowse = { home.browsing = true }) {
+            home.show(it)
+            onTab(MainTab.Home)
+        }
+    val now = rememberNow(home::onStart, home::onStop)
     val fetching = firstFetching(container, home::rebuild)
-
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().settle(tab, y = 6)) {
@@ -104,12 +101,15 @@ fun MainScreen(
                                 onSettings = onSettings,
                                 swipes = swipes,
                                 onRefresh = home::refresh,
+                                menu = host.menu,
+                                onRestore = home::restore,
                                 onOpen = { open(state.cards.getValue(it)) },
                             )
+                            if (state.loaded) host.Show { state.cards[it] }
                         }
 
                         MainTab.Saved -> {
-                            SavedRoute(container, swipes, open)
+                            SavedRoute(container, swipes, open, host)
                         }
 
                         MainTab.Sources -> {
@@ -129,6 +129,23 @@ fun MainScreen(
                 .padding(start = 12.dp, end = 12.dp, bottom = 70.dp),
         )
     }
+}
+
+/** 画面に戻った時刻。ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る */
+@Composable
+private fun rememberNow(
+    onStart: (Long) -> Unit,
+    onStop: (Long) -> Unit,
+): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val start by rememberUpdatedState(onStart)
+    val stop by rememberUpdatedState(onStop)
+    LifecycleStartEffect(Unit) {
+        now = System.currentTimeMillis()
+        start(now)
+        onStopOrDispose { stop(System.currentTimeMillis()) }
+    }
+    return now
 }
 
 /** 記事を元のサイトで開いて、読んだ印を付ける */
@@ -151,10 +168,14 @@ private fun SavedRoute(
     container: Container,
     swipes: Swipes,
     onOpen: (ArticleCard) -> Unit,
+    host: MenuHost,
     model: SavedViewModel = viewModel { SavedViewModel(container.db.articleDao()) },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
-    state?.let { SavedScreen(it, onOpen, swipes = swipes) }
+    state?.let { saved ->
+        SavedScreen(saved, onOpen, swipes = swipes, menu = host.menu)
+        host.Show { id -> (saved.quick + saved.long + saved.done).find { it.id == id } }
+    }
 }
 
 @Composable

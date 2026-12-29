@@ -1,7 +1,6 @@
 package io.github.caffelatte23.coranto.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,13 +13,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.RowMenu
+import io.github.caffelatte23.coranto.ui.pressable
 
 private const val WIDE = 16f / 9f
 
@@ -33,8 +33,9 @@ fun FeedCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
+    menu: RowMenu? = null,
 ) {
-    Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)) {
+    Column(modifier.fillMaxWidth().pressable(card, menu, onOpen)) {
         if (!broken) {
             // 表示の大きさに合わせて、Coil が縮小して読む
             AsyncImage(

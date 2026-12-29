@@ -155,10 +155,10 @@ class A11yTest {
         assertEquals(true, actions("Coranto").contains("新しい記事を取りに行く"))
         click("記事1")
         compose.waitUntil(30_000) { texts("記事1").any { "既読" in it } }
-        choose("記事2", "保存")
+        choose("記事2", "あとで読む")
         waitFor("あとで読むに入れました")
         audit("通知の帯")
-        choose("記事3", "既読")
+        choose("記事3", "既読にする")
         compose.waitUntil(30_000) { texts("記事3").any { "既読" in it } }
         // 見出し、出典、時刻、既読の順に1つで読まれる
         val (title, meta) = texts("記事3")
@@ -181,7 +181,7 @@ class A11yTest {
         click("読んだ")
         waitFor("記事2")
         audit("読んだ")
-        choose("記事2", "外す")
+        choose("記事2", "あとで読むから外す")
         waitFor("まだ読み終えた記事はありません")
     }
 
