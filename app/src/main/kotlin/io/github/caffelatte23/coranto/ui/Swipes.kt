@@ -38,7 +38,7 @@ fun HomeSwipe(
     val saved = card.savedAt != null
     val read = card.readAt != null
     val save = stringResource(if (saved) R.string.swipe_unsave else R.string.swipe_save)
-    val saveDone = stringResource(if (saved) R.string.snack_unsaved else R.string.snack_saved)
+    val saveDone = stringResource(if (saved) R.string.snack_removed else R.string.snack_saved)
     val mark = stringResource(if (read) R.string.swipe_unread else R.string.swipe_read)
     val markDone = stringResource(if (read) R.string.snack_unread else R.string.snack_read)
     SwipeFace(

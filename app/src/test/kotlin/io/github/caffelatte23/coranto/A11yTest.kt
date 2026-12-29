@@ -156,7 +156,7 @@ class A11yTest {
         click("記事1")
         compose.waitUntil(30_000) { texts("記事1").any { "既読" in it } }
         choose("記事2", "保存")
-        waitFor("あとで読むに保存しました")
+        waitFor("あとで読むに入れました")
         audit("通知の帯")
         choose("記事3", "既読")
         compose.waitUntil(30_000) { texts("記事3").any { "既読" in it } }

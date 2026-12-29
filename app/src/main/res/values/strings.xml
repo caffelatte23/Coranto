@@ -32,8 +32,7 @@
     <string name="saved_empty_todo_hint">ホームの記事を右へ動かすと、ここに入ります。</string>
     <string name="saved_empty_done">まだ読み終えた記事はありません</string>
     <string name="saved_empty_done_hint">最後まで読んだ記事が、ここに並びます。</string>
-    <string name="snack_saved">あとで読むに保存しました</string>
-    <string name="snack_unsaved">保存をやめました</string>
+    <string name="snack_saved">あとで読むに入れました</string>
     <string name="snack_undo">元に戻す</string>
     <string name="sheet_close">閉じる</string>
     <string name="sources_feeds">フィード</string>
