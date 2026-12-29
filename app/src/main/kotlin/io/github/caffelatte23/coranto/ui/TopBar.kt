@@ -3,7 +3,6 @@ package io.github.caffelatte23.coranto.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +18,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 
@@ -31,18 +29,15 @@ fun TopBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = CorantoTheme.colors
-    Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val back = stringResource(R.string.article_back)
-            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBack), Alignment.Center) {
-                Image(painterResource(R.drawable.ic_back), back, colorFilter = ColorFilter.tint(colors.ink))
-            }
-            BasicText(
-                title,
-                Modifier.weight(1f).semantics { heading() },
-                CorantoTheme.type.section.copy(color = colors.ink, fontSize = 17.sp),
-            )
+    Row(modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val back = stringResource(R.string.article_back)
+        Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBack), Alignment.Center) {
+            Image(painterResource(R.drawable.ic_back), back, colorFilter = ColorFilter.tint(colors.ink))
         }
-        Hairline()
+        BasicText(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            CorantoTheme.type.title.copy(color = colors.ink),
+        )
     }
 }

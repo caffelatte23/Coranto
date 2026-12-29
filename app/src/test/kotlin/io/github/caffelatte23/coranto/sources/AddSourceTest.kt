@@ -1,7 +1,16 @@
 package io.github.caffelatte23.coranto.sources
 
 import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.room.Room
+import io.github.caffelatte23.coranto.ComponentActivityRule
 import io.github.caffelatte23.coranto.TestViewModels
 import io.github.caffelatte23.coranto.data.db.CorantoDb
 import io.github.caffelatte23.coranto.data.db.Source
@@ -10,6 +19,8 @@ import io.github.caffelatte23.coranto.data.feed.FeedFinder
 import io.github.caffelatte23.coranto.data.feed.FeedParser
 import io.github.caffelatte23.coranto.data.page.PageLoader
 import io.github.caffelatte23.coranto.data.sync.SyncRunner
+import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.theme.ThemeName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,10 +38,12 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -192,5 +205,45 @@ class AddSourceTest {
         assertEquals("", sharedInput(send("https://example.com/" + "a".repeat(3000))))
         assertEquals("", sharedInput(send(null)))
         assertNull(sharedInput(Intent(Intent.ACTION_MAIN)))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "h1200dp")
+class AddSourceScreenTest {
+    @get:Rule(order = 0)
+    val activity = ComponentActivityRule()
+
+    @get:Rule(order = 1)
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun touchTargets() {
+        val url = "https://example.com/"
+        val calls = mutableListOf<String>()
+        compose.setContent {
+            CorantoTheme(ThemeName.Light) {
+                AddSourceScreen(
+                    url,
+                    Search.Idle,
+                    Registered(),
+                    AddActions(
+                        onBack = {},
+                        onEdit = {},
+                        onFind = { calls += it },
+                        onAdd = { _, title, _ -> calls += title },
+                        onImport = { calls += "opml" },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithText("探す").assertHeightIsAtLeast(48.dp).performClick()
+        compose
+            .onNodeWithContentDescription("GitHub ブログを追加")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        compose.onNodeWithText("OPMLを読み込む").performClick()
+        assertEquals(listOf(url, "GitHub ブログ", "opml"), calls)
     }
 }

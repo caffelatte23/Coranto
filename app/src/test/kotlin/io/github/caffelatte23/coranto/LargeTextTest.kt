@@ -3,6 +3,9 @@ package io.github.caffelatte23.coranto
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -46,12 +49,16 @@ class LargeTextTest {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
 
-    private fun assertNotCut(text: String) {
+    private fun layout(
+        text: String,
+        inSheet: Boolean = false,
+    ): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
+        val matcher = if (inSheet) hasText(text) and hasAnyAncestor(isDialog()) else hasText(text)
         compose
-            .onNodeWithText(text, useUnmergedTree = true)
+            .onNode(matcher, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertEquals(true, it(layouts)) }
-        assertEquals(text, false, layouts.single().hasVisualOverflow)
+        return layouts.single()
     }
 
     @Before
@@ -85,15 +92,20 @@ class LargeTextTest {
         }
         waitFor("離すと刷り始めます")
 
-        assertNotCut("離すと刷り始めます")
+        assertEquals(false, layout("離すと刷り始めます").hasVisualOverflow)
     }
 
     @Test
-    fun longSourceNameIsNotCut() {
+    fun longSourceNameFitsOnOneLineAndOpensInFull() {
         compose.onNodeWithText("ソース").performClick()
         waitFor(LONG)
 
-        assertNotCut(LONG)
+        val name = layout(LONG)
+        assertEquals(1, name.lineCount)
+        assertEquals(true, name.isLineEllipsized(0))
+        assertEquals(false, layout("つながりませんでした").hasVisualOverflow)
+        compose.onNodeWithText(LONG).performClick()
+        assertEquals(false, layout(LONG, inSheet = true).hasVisualOverflow)
     }
 
     private companion object {

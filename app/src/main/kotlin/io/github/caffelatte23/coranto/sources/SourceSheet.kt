@@ -1,9 +1,5 @@
 package io.github.caffelatte23.coranto.sources
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,6 +23,8 @@ import io.github.caffelatte23.coranto.data.db.Source
 import io.github.caffelatte23.coranto.rememberNotificationPermission
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Knob
+import io.github.caffelatte23.coranto.ui.OutlineButton
+import io.github.caffelatte23.coranto.ui.PrimaryButton
 import io.github.caffelatte23.coranto.ui.Sheet
 
 /** 決めごと F。通知の切り替えと、ソースを外す操作 */
@@ -44,7 +42,7 @@ fun SourceSheet(
         BasicText(
             source.title,
             Modifier.padding(bottom = 6.dp).semantics { heading() },
-            CorantoTheme.type.section.copy(color = colors.ink),
+            CorantoTheme.type.row.copy(color = colors.ink),
         )
         Row(
             Modifier
@@ -59,7 +57,7 @@ fun SourceSheet(
             BasicText(
                 stringResource(R.string.sources_notify),
                 Modifier.weight(1f),
-                CorantoTheme.type.meta.copy(color = colors.ink, fontSize = CorantoTheme.type.tile.fontSize),
+                CorantoTheme.type.row.copy(color = colors.ink),
             )
             Knob(source.notify)
         }
@@ -69,26 +67,19 @@ fun SourceSheet(
                 Modifier.padding(vertical = 8.dp),
                 CorantoTheme.type.meta.copy(color = colors.ink),
             )
-        }
-        Box(
-            Modifier
-                .padding(top = 8.dp)
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .then(if (confirming) Modifier.background(colors.ink) else Modifier.border(1.5.dp, colors.ink))
-                .clickable(role = Role.Button) {
-                    if (confirming) {
-                        actions.onRemove(source.id)
-                        onClose()
-                    } else {
-                        confirming = true
-                    }
-                }.padding(horizontal = 16.dp),
-            Alignment.Center,
-        ) {
-            BasicText(
-                stringResource(if (confirming) R.string.sources_remove_confirm else R.string.sources_remove),
-                style = CorantoTheme.type.tile.copy(color = if (confirming) colors.bg else colors.ink),
+            PrimaryButton(
+                stringResource(R.string.sources_remove_confirm),
+                onClick = {
+                    actions.onRemove(source.id)
+                    onClose()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            OutlineButton(
+                stringResource(R.string.sources_remove),
+                onClick = { confirming = true },
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
             )
         }
     }

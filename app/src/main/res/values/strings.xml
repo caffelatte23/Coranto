@@ -35,6 +35,8 @@
     <string name="snack_undo">元に戻す</string>
     <string name="sheet_close">閉じる</string>
     <string name="sources_feeds">フィード</string>
+    <string name="sources_count">%1$d件</string>
+    <string name="sources_with_notify">%1$s・%2$s</string>
     <string name="sources_retry">再試行</string>
     <string name="sources_busy">取得中</string>
     <string name="sources_fetching">取得しています</string>
