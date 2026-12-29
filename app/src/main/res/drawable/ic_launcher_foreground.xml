@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 紙面の面を並べた図。色は標準テーマ -->
+<!-- 画像つきのカード。色はライトのテーマ -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#F7D59A"
-        android:pathData="M34,32h40a2,2 0 0 1 2 2v14a2,2 0 0 1 -2 2h-40a2,2 0 0 1 -2 -2v-14a2,2 0 0 1 2 -2z" />
+        android:fillColor="#B5543B"
+        android:pathData="M36,32h36a4,4 0 0 1 4 4v17a4,4 0 0 1 -4 4h-36a4,4 0 0 1 -4 -4v-17a4,4 0 0 1 4 -4z" />
     <path
-        android:fillColor="#D3CDF2"
-        android:pathData="M34,53h16a2,2 0 0 1 2 2v19a2,2 0 0 1 -2 2h-16a2,2 0 0 1 -2 -2v-19a2,2 0 0 1 2 -2z" />
+        android:fillColor="#1E2023"
+        android:pathData="M34.4,62h39.2a2.4,2.4 0 0 1 2.4 2.4v0.2a2.4,2.4 0 0 1 -2.4 2.4h-39.2a2.4,2.4 0 0 1 -2.4 -2.4v-0.2a2.4,2.4 0 0 1 2.4 -2.4z" />
     <path
-        android:fillColor="#F49C86"
-        android:pathData="M57,53h17a2,2 0 0 1 2 2v6a2,2 0 0 1 -2 2h-17a2,2 0 0 1 -2 -2v-6a2,2 0 0 1 2 -2z" />
-    <path
-        android:fillColor="#D8E2C6"
-        android:pathData="M57,66h17a2,2 0 0 1 2 2v6a2,2 0 0 1 -2 2h-17a2,2 0 0 1 -2 -2v-6a2,2 0 0 1 2 -2z" />
+        android:fillColor="#A9ABAF"
+        android:pathData="M34.4,71h23.2a2.4,2.4 0 0 1 2.4 2.4v0.2a2.4,2.4 0 0 1 -2.4 2.4h-23.2a2.4,2.4 0 0 1 -2.4 -2.4v-0.2a2.4,2.4 0 0 1 2.4 -2.4z" />
 </vector>
