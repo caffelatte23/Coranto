@@ -4,5 +4,9 @@
         <item name="android:windowBackground">@color/window_bg</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- シートの窓にも引き継ぐ。Android 14 以下でバーの後ろを透かし、3ボタンの薄い幕も付けない -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>
