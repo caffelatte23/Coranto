@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 
+private const val OFF = 0.2f
+
 /** スイッチの見た目。押せるのは行の側 */
 @Composable
 fun Knob(
@@ -18,10 +20,11 @@ fun Knob(
     modifier: Modifier = Modifier,
 ) {
     val colors = CorantoTheme.colors
+    val track = if (on) colors.ink else colors.ink.copy(alpha = OFF)
     Box(
-        modifier.size(50.dp, 28.dp).background(if (on) colors.ink else colors.hair, CircleShape).padding(4.dp),
+        modifier.size(46.dp, 28.dp).background(track, CircleShape).padding(3.dp),
         if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(20.dp).background(if (on) colors.bg else colors.mut, CircleShape))
+        Box(Modifier.size(22.dp).background(colors.bg, CircleShape))
     }
 }

@@ -1,19 +1,13 @@
 package io.github.caffelatte23.coranto.settings
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
@@ -21,55 +15,76 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.NotificationSettingsLink
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.data.Settings
+import io.github.caffelatte23.coranto.rememberNotificationPermission
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.Knob
+import io.github.caffelatte23.coranto.ui.SectionLabel
 import io.github.caffelatte23.coranto.ui.TopBar
 
 private const val QUARTER = 15
 private const val SLOWEST = 180
-private const val FLIP = 180f
 
 @Composable
 fun SettingsScreen(
     settings: Settings,
+    onBack: () -> Unit,
     actions: SettingsActions,
-    notificationsBlocked: Boolean,
+    notifying: Int,
     modifier: Modifier = Modifier,
     ai: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopBar(stringResource(R.string.settings_title), actions.onBack)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 20.dp)) {
-            Group(stringResource(R.string.settings_display)) {
-                ValueRow(stringResource(R.string.settings_theme), themeName(settings.theme), actions.onTheme)
-                ValueRow(stringResource(R.string.settings_text_size), sizeName(settings.textSize), actions.onTextSize)
-            }
-            Group(stringResource(R.string.settings_update)) {
-                ValueRow(
-                    stringResource(R.string.settings_interval),
-                    intervalName(settings.intervalMin),
-                    actions.onInterval,
-                )
-                SwitchRow(stringResource(R.string.settings_wifi), settings.wifiOnly, actions.onWifi)
-                if (notificationsBlocked) NotificationSettingsLink()
-            }
-            Group(stringResource(R.string.ai_title)) { ai() }
-            Group(stringResource(R.string.settings_data)) {
-                ValueRow(stringResource(R.string.opml_export), "", actions.onExport)
-            }
+        TopBar(stringResource(R.string.settings_title), onBack)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            SectionLabel(stringResource(R.string.settings_display))
+            SettingRow(
+                stringResource(R.string.settings_theme),
+                value = themeName(settings.theme),
+                onClick = actions.onTheme,
+            )
+            Hairline()
+            SettingRow(
+                stringResource(R.string.settings_text_size),
+                value = sizeName(settings.textSize),
+                onClick = actions.onTextSize,
+            )
+            SectionLabel(stringResource(R.string.settings_update))
+            SettingRow(
+                stringResource(R.string.settings_interval),
+                value = intervalName(settings.intervalMin),
+                onClick = actions.onInterval,
+            )
+            Hairline()
+            SwitchRow(
+                stringResource(R.string.settings_wifi),
+                stringResource(R.string.settings_wifi_note),
+                settings.wifiOnly,
+                actions.onWifi,
+            )
+            SectionLabel(stringResource(R.string.notice_label))
+            SettingRow(
+                stringResource(R.string.settings_sources),
+                stringResource(R.string.settings_sources_note),
+                if (notifying == 0) {
+                    stringResource(R.string.settings_none)
+                } else {
+                    stringResource(R.string.settings_count, notifying)
+                },
+                actions.onSources,
+            )
+            if (notifying > 0 && rememberNotificationPermission().blocked) NotificationSettingsLink()
+            SectionLabel(stringResource(R.string.ai_title))
+            ai()
+            SectionLabel(stringResource(R.string.settings_data))
+            SettingRow(stringResource(R.string.opml_export), onClick = actions.onExport)
         }
     }
 }
@@ -95,72 +110,52 @@ private fun intervalName(minutes: Int) =
     )
 
 @Composable
-private fun Group(
+internal fun SettingRow(
     title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val colors = CorantoTheme.colors
-    Column(modifier.padding(start = 16.dp, end = 16.dp, bottom = 26.dp)) {
-        Box(Modifier.fillMaxWidth().height(3.dp).background(colors.ink))
-        BasicText(
-            title,
-            Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
-            CorantoTheme.type.section.copy(color = colors.ink),
-        )
-        content()
-    }
-}
-
-@Composable
-internal fun ValueRow(
-    label: String,
-    value: String,
+    note: String? = null,
+    value: String? = null,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val colors = CorantoTheme.colors
-    Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick),
-            Arrangement.spacedBy(10.dp),
-            Alignment.CenterVertically,
-        ) {
-            BasicText(label, Modifier.weight(1f).padding(vertical = 10.dp), rowStyle())
-            if (value.isNotEmpty()) {
-                BasicText(value, style = CorantoTheme.type.tile.copy(color = colors.ink, fontSize = 14.sp))
-            }
-            // 戻るの矢印を反転して、進むの矢印にする
-            Image(
-                painterResource(R.drawable.ic_back),
-                null,
-                Modifier.size(18.dp).rotate(FLIP),
-                colorFilter = ColorFilter.tint(colors.mut),
-            )
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        RowText(title, note, Modifier.weight(1f))
+        if (value != null) {
+            BasicText(value, style = CorantoTheme.type.meta.copy(color = CorantoTheme.colors.mut, fontSize = 14.sp))
         }
-        Hairline()
     }
 }
 
 @Composable
 internal fun SwitchRow(
-    label: String,
+    title: String,
+    note: String?,
     on: Boolean,
     onChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = onChange),
-            Arrangement.spacedBy(12.dp),
-            Alignment.CenterVertically,
-        ) {
-            BasicText(label, Modifier.weight(1f), rowStyle())
-            Knob(on)
-        }
-        Hairline()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = onChange),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        RowText(title, note, Modifier.weight(1f))
+        Knob(on)
     }
 }
 
 @Composable
-private fun rowStyle() = CorantoTheme.type.meta.copy(color = CorantoTheme.colors.ink, fontSize = 15.sp)
+private fun RowText(
+    title: String,
+    note: String?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CorantoTheme.colors
+    Column(modifier.padding(vertical = 9.dp)) {
+        val type = CorantoTheme.type
+        val style = type.meta.copy(color = colors.ink, fontSize = type.line.fontSize, lineHeight = type.row.lineHeight)
+        BasicText(title, style = style)
+        if (note != null) BasicText(note, style = CorantoTheme.type.meta.copy(color = colors.mut))
+    }
+}

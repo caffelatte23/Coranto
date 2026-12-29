@@ -1,14 +1,11 @@
 package io.github.caffelatte23.coranto.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,11 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.OutlineButton
+import io.github.caffelatte23.coranto.ui.PrimaryButton
 import io.github.caffelatte23.coranto.ui.Sheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -44,7 +41,7 @@ internal fun AiSettings(
 ) {
     var editing by remember { mutableStateOf(false) }
     val status = if (hasKey) R.string.ai_set else R.string.ai_unset
-    ValueRow(stringResource(R.string.ai_key), stringResource(status), { editing = true })
+    SettingRow(stringResource(R.string.ai_key), value = stringResource(status)) { editing = true }
     if (editing) ApiKeyScreen({ editing = false }, onSave)
 }
 
@@ -94,7 +91,7 @@ private fun ApiKeyScreen(
 @Composable
 private fun Modifier.editorField(label: String) =
     fillMaxWidth()
-        .border(2.dp, CorantoTheme.colors.ink)
+        .border(1.dp, CorantoTheme.colors.mut, RoundedCornerShape(12.dp))
         .semantics { contentDescription = label }
 
 private val padded = TextFieldDecorator { inner -> Box(Modifier.padding(14.dp)) { inner() } }
@@ -110,23 +107,8 @@ private fun EditorButtons(
     enabled: Boolean,
     onSave: () -> Unit,
 ) {
-    val colors = CorantoTheme.colors
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
-        Box(
-            Modifier.weight(1f).heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClose),
-            Alignment.Center,
-        ) {
-            BasicText(stringResource(R.string.ai_cancel), style = CorantoTheme.type.tile.copy(color = colors.ink))
-        }
-        Box(
-            Modifier
-                .weight(1f)
-                .heightIn(min = 52.dp)
-                .background(if (enabled) colors.ink else colors.mut)
-                .clickable(enabled, role = Role.Button, onClick = onSave),
-            Alignment.Center,
-        ) {
-            BasicText(stringResource(R.string.ai_save), style = CorantoTheme.type.tile.copy(color = colors.bg))
-        }
+    Column(Modifier.padding(top = 16.dp)) {
+        PrimaryButton(stringResource(R.string.ai_save), onSave, Modifier.fillMaxWidth(), enabled = enabled)
+        OutlineButton(stringResource(R.string.ai_cancel), onClose, Modifier.padding(top = 8.dp).fillMaxWidth())
     }
 }

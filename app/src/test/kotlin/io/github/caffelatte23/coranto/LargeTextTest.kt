@@ -79,7 +79,7 @@ class LargeTextTest {
             )
         }
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
         }
         waitFor("記事")
     }

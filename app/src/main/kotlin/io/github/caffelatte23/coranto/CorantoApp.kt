@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +88,7 @@ private fun Screens(
     request: Incoming?,
     onConsume: () -> Unit,
 ) {
+    val tab = rememberSaveable { mutableStateOf(MainTab.Home) }
     val backStack = rememberNavBackStack(if (onboarded) Route.Main else Route.Onboarding)
     // はじめにを終えたら紙面に入れ替える
     LaunchedEffect(onboarded) {
@@ -134,10 +137,15 @@ private fun Screens(
                         onSettings = { backStack.add(Route.Settings) },
                         tap = request as? Incoming.Tap,
                         onConsume = onConsume,
+                        tab = tab.value,
+                        onTab = { tab.value = it },
                     )
                 }
                 entry<Route.Settings> {
-                    SettingsRoute(container, onTheme = { backStack.add(Route.Theme) }, onBack = back)
+                    SettingsRoute(container, onTheme = { backStack.add(Route.Theme) }, onBack = back) {
+                        tab.value = MainTab.Sources
+                        back()
+                    }
                 }
                 entry<Route.Theme> { ThemeRoute(container, reveal, back) }
                 entry<Route.AddSource> { AddSourceRoute(container, it.url, back) }
@@ -224,6 +232,7 @@ internal fun SettingsRoute(
     onBack: () -> Unit,
     keys: KeyBox = container.keyBox,
     model: SettingsViewModel = settingsViewModel(container),
+    onSources: () -> Unit,
 ) {
     val state by model.settings.collectAsStateWithLifecycle()
     val settings = state ?: return
@@ -231,22 +240,23 @@ internal fun SettingsRoute(
     val notice by model.notice.collectAsStateWithLifecycle()
     val hasKey by keys.hasKey.collectAsStateWithLifecycle()
     LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
-    val permission = rememberNotificationPermission()
+    val notifying by model.notifying.collectAsStateWithLifecycle()
     val onExport = rememberExport(model::exportOpml)
     OpmlSnack(notice, model::noticeShown, snack)
     val screen = Modifier.background(CorantoTheme.colors.bg).safeDrawingPadding()
     Box {
         SettingsScreen(
             settings,
+            onBack,
             SettingsActions(
-                onBack,
                 onTheme,
                 model::cycleTextSize,
                 model::cycleInterval,
                 model::setWifiOnly,
+                onSources,
                 onExport,
             ),
-            notificationsBlocked = permission.blocked,
+            notifying = notifying,
             modifier = screen,
         ) {
             AiSettings(hasKey, keys::save)

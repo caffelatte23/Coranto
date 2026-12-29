@@ -1,8 +1,11 @@
 package io.github.caffelatte23.coranto
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -83,7 +86,7 @@ class MainScreenTabTest {
         val size = mutableFloatStateOf(1f)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, size.floatValue)) {
-                CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+                CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
             }
         }
         waitFor { displayed("Android") }
@@ -108,7 +111,7 @@ class MainScreenTabTest {
     @Test
     fun backFromAnotherTabGoesHomeFirst() {
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
         }
         val dispatcher = compose.activity.onBackPressedDispatcher
         for (tab in listOf("あとで読む", "ソース")) {
@@ -155,7 +158,7 @@ class MainScreenTabTest {
     fun openingMarksReadAndKeepsPosition() {
         insert(40)
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
         }
         waitFor { compose.onAllNodesWithText("記事1。").fetchSemanticsNodes().isNotEmpty() }
         scroll(9)
@@ -175,7 +178,7 @@ class MainScreenTabTest {
         runBlocking { container.settingStore.update { it.copy(topics = listOf(Topic.Android)) } }
         insert(40)
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
         }
         waitFor { compose.onAllNodesWithText("記事1。").fetchSemanticsNodes().isNotEmpty() }
         scroll(9)
@@ -190,4 +193,10 @@ class MainScreenTabTest {
         compose.onNodeWithText("すべて").performClick()
         waitFor { compose.onNodeWithText("すべて").isSelected() && displayed(title) && top(title) == before }
     }
+}
+
+@Composable
+internal fun TestMainScreen(container: Container) {
+    val tab = rememberSaveable { mutableStateOf(MainTab.Home) }
+    MainScreen(container, onAddSource = {}, onSettings = {}, tab = tab.value, onTab = { tab.value = it })
 }

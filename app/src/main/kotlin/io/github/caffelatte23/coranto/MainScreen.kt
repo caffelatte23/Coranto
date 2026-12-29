@@ -21,10 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,17 +69,18 @@ fun MainScreen(
     container: Container,
     onAddSource: () -> Unit,
     onSettings: () -> Unit,
+    tab: MainTab,
+    onTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
     home: HomeViewModel = homeViewModel(container),
     tap: Incoming.Tap? = null,
     onConsume: () -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableStateOf(MainTab.Home) }
     val holder = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val open = opener(container) { home.browsing = true }
-    OpenNotice(tap, container, onConsume, { tab = MainTab.Home }, open)
-    BackHandler(tab != MainTab.Home) { tab = MainTab.Home }
+    OpenNotice(tap, container, onConsume, { onTab(MainTab.Home) }, open)
+    BackHandler(tab != MainTab.Home) { onTab(MainTab.Home) }
     val snack = remember { SnackState() }
     val swipes = remember(container, snack) { Swipes(container.actions, snack) }
     // ホーム以外のタブを見ている間は「離れた」と数えないので、ここで見る
@@ -123,7 +122,7 @@ fun MainScreen(
                     }
                 }
             }
-            BottomNav(tab, onSelect = { tab = it })
+            BottomNav(tab, onSelect = onTab)
         }
         // 下のメニューにかからない高さに出す
         SnackHost(

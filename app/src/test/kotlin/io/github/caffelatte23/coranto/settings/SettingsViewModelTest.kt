@@ -80,18 +80,12 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun changingIntervalReschedules() {
+    fun rescheduleOnIntervalAndWifi() {
         after({ cycleInterval() }) {}
-
-        assertEquals(listOf(180 to false), scheduled)
-    }
-
-    @Test
-    fun changingWifiReschedules() {
         after({ setWifiOnly(true) }) {}
         after({ setWifiOnly(true) }) {}
 
-        assertEquals(listOf(60 to true), scheduled)
+        assertEquals(listOf(180 to false, 180 to true), scheduled)
     }
 
     @Test

@@ -69,7 +69,7 @@ class MainScreenSwipeTest {
 
     private fun show() {
         compose.setContent {
-            CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
+            CorantoTheme(ThemeName.Light) { TestMainScreen(container) }
         }
     }
 

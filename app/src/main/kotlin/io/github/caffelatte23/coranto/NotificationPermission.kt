@@ -9,9 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -22,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.caffelatte23.coranto.theme.CorantoTheme
+import io.github.caffelatte23.coranto.ui.OutlineButton
+import io.github.caffelatte23.coranto.ui.PrimaryButton
 import io.github.caffelatte23.coranto.ui.Sheet
 
 private const val ASKED = "asked"
@@ -43,11 +42,10 @@ internal class NotificationPermission(
 private fun Context.blocked(): Boolean {
     val manager = getSystemService(NotificationManager::class.java)
     val disabled = manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
-    val asked = getSharedPreferences(CHANNEL, Context.MODE_PRIVATE).getBoolean(ASKED, false)
     val denied =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    return disabled || if (denied) asked else !manager.areNotificationsEnabled()
+    return disabled || denied || !manager.areNotificationsEnabled()
 }
 
 @Composable
@@ -94,20 +92,12 @@ private fun ExplainNotifications(answer: (Boolean) -> Unit) {
             Modifier.padding(vertical = 16.dp),
             CorantoTheme.type.body.copy(color = colors.ink),
         )
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).background(colors.ink).clickable(role = Role.Button) {
-                answer(true)
-            },
-            Alignment.Center,
-        ) {
-            BasicText(stringResource(R.string.notice_allow), style = CorantoTheme.type.tile.copy(color = colors.bg))
-        }
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { answer(false) },
-            Alignment.Center,
-        ) {
-            BasicText(stringResource(R.string.notice_later), style = CorantoTheme.type.tile.copy(color = colors.ink))
-        }
+        PrimaryButton(stringResource(R.string.notice_allow), { answer(true) }, Modifier.fillMaxWidth())
+        OutlineButton(
+            stringResource(R.string.notice_later),
+            { answer(false) },
+            Modifier.padding(top = 8.dp).fillMaxWidth(),
+        )
     }
 }
 

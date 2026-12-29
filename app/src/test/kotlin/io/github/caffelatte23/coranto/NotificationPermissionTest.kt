@@ -1,7 +1,9 @@
 package io.github.caffelatte23.coranto
 
 import android.Manifest
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -38,6 +40,18 @@ class NotificationPermissionTest {
         compose.onNodeWithText(text).performScrollTo().performClick()
     }
 
+    private fun waitForToggle(on: Boolean) {
+        val state = if (on) isOn() else isOff()
+        compose.waitUntil(15000) { compose.onAllNodes(hasText(toggle) and state).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun openSettings() {
+        compose.waitUntil(15000) {
+            compose.onAllNodesWithContentDescription("設定").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("設定").performClick()
+    }
+
     private fun openSource() {
         compose.waitUntil(15000) { compose.onAllNodesWithText("ソース").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("ソース").performClick()
@@ -60,23 +74,46 @@ class NotificationPermissionTest {
         return ActivityScenario.launch(MainActivity::class.java)
     }
 
-    @Test fun sourceSwitchExplainsOnlyOnceAndSettingsKeepTheChoice() {
+    @Test fun permissionAskedOnFirstNotify() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         launch().use {
             openSource()
+            compose.onNodeWithText("今日のまとめ", substring = true).assertDoesNotExist()
             press("今はしない")
-            compose.onNodeWithText(toggle).assertIsOn()
+            waitForToggle(true)
             press(toggle)
-            compose.waitForIdle()
+            waitForToggle(false)
             press(toggle)
+            waitForToggle(true)
             assertTrue(compose.onAllNodesWithText(confirm).fetchSemanticsNodes().isEmpty())
         }
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitUntil(
-                15000,
-            ) { compose.onAllNodesWithContentDescription("設定").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithContentDescription("設定").performClick()
+            openSettings()
             compose.waitUntil(15000) { compose.onAllNodesWithText("端末の通知設定を開く").fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
+    @Config(sdk = [32])
+    @Test
+    fun blockedShowsSystemLink() {
+        val manager = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        val link = "端末の通知設定を開く"
+        manager.setNotificationsEnabled(false)
+        launch().use { scenario ->
+            openSettings()
+            compose.waitUntil(15000) { compose.onAllNodesWithText("なし").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(link).assertDoesNotExist()
+            val sources = app.container.db.sourceDao()
+            runBlocking { sources.setNotify(sources.list().single().id, true) }
+            compose.waitUntil(15000) { compose.onAllNodesWithText(link).fetchSemanticsNodes().isNotEmpty() }
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            manager.setNotificationsEnabled(true)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            compose.onNodeWithText(link).assertDoesNotExist()
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            manager.setNotificationsEnabled(false)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            compose.onNodeWithText(link).assertExists()
         }
     }
 
