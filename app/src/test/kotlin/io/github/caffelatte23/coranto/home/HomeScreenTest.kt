@@ -189,11 +189,11 @@ class HomeScreenTest {
         compose.setContent {
             CorantoTheme(ThemeName.Light) { HomeScreen(state, onShow = {}, onOpen = {}, swipes = null) }
         }
-        compose.onNodeWithText("取得しています").assertIsDisplayed()
+        compose.onNodeWithText("新しい記事を取りに行っています").assertIsDisplayed()
         compose.runOnIdle { state = HomeState() }
         compose.onNodeWithText("まだ記事がありません").assertIsDisplayed()
         compose.runOnIdle { state = HomeState(offline = true) }
-        compose.onNodeWithText("つながりませんでした").assertIsDisplayed()
+        compose.onNodeWithText("つながりませんでした。下に引くと、もう一度取りに行きます").assertIsDisplayed()
         compose.runOnIdle { state = HomeState(HomeFilter.ByTopic(Topic.Web), listOf(Topic.Web)) }
         compose.onNodeWithText("この分野の記事はまだありません。").assertIsDisplayed()
     }
