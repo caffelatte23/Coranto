@@ -239,9 +239,8 @@ class AddSourceScreenTest {
         }
         compose.onNodeWithText("探す").assertHeightIsAtLeast(48.dp).performClick()
         compose
-            .onNodeWithContentDescription(
-                "GitHub ブログを追加",
-            ).assertHeightIsAtLeast(48.dp)
+            .onNodeWithContentDescription("GitHub ブログを追加")
+            .assertHeightIsAtLeast(48.dp)
             .assertWidthIsAtLeast(48.dp)
             .performClick()
         compose.onNodeWithText("OPMLを読み込む").performClick()

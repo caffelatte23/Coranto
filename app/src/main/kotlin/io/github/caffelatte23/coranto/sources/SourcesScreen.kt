@@ -89,9 +89,8 @@ private fun SourceItem(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier
-                    .weight(
-                        1f,
-                    ).clickable(role = Role.Button, onClick = onOpen)
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onOpen)
                     .heightIn(min = 64.dp)
                     .padding(vertical = 8.dp),
                 Arrangement.spacedBy(12.dp),

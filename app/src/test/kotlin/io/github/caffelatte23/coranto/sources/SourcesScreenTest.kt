@@ -5,10 +5,12 @@ import androidx.activity.ComponentDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -22,11 +24,13 @@ import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.theme.ThemeName
 import io.github.caffelatte23.coranto.theme.colorsOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 private const val NOW = 100 * 60_000L
@@ -93,10 +97,8 @@ class SourcesScreenTest {
         show(row(1, error = "http"))
         val layouts = mutableListOf<TextLayoutResult>()
         compose
-            .onNodeWithText(
-                "取得できませんでした",
-                useUnmergedTree = true,
-            ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+            .onNodeWithText("取得できませんでした", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
                 check(it(layouts))
             }
         assertEquals(
@@ -130,6 +132,20 @@ class SourcesScreenTest {
             .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         assertEquals(2, compose.onAllNodesWithText("取得できませんでした").fetchSemanticsNodes().size)
         compose.onNodeWithText("取得中").assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w390dp-h844dp-mdpi")
+    fun removeOutlineSpansTheButton() {
+        show(row(1))
+        compose.onNodeWithText("ソース1").performClick()
+
+        val pixels = compose.onNodeWithText("このソースを外す").captureToImage().toPixelMap()
+        val middle = pixels.height / 2
+        val background = colorsOf(ThemeName.Light).bg
+        assertNotEquals(background, pixels[0, middle])
+        assertNotEquals(background, pixels[pixels.width - 1, middle])
     }
 
     @Test

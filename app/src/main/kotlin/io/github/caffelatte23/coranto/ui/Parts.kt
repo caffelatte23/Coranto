@@ -75,18 +75,17 @@ fun OutlineButton(
     val color = if (enabled) CorantoTheme.colors.ink else CorantoTheme.colors.mut
     Box(
         modifier
-            .widthIn(
-                min = 48.dp,
-            ).clip(CircleShape)
+            .widthIn(min = 48.dp)
+            .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp),
         Alignment.Center,
+        propagateMinConstraints = true,
     ) {
         Box(
             Modifier
-                .heightIn(
-                    min = 40.dp,
-                ).border(1.dp, color, CircleShape)
+                .heightIn(min = 40.dp)
+                .border(1.dp, color, CircleShape)
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             Alignment.Center,
         ) {
