@@ -160,7 +160,7 @@ class SyncRunnerTest {
             source("/second")
             repeat(2) { feed(item) }
             assertEquals(1, sync.run().newIds.size)
-            val card = articles.cards(null, 10).first().single()
+            val card = articles.cards(null, null, 10).first().single()
             assertEquals(2, card.sourceCount)
             assertEquals("Android", card.topic)
         }
@@ -175,7 +175,7 @@ class SyncRunnerTest {
                 assertEquals(
                     1,
                     articles
-                        .cards(null, 10)
+                        .cards(null, null, 10)
                         .first()
                         .single()
                         .sourceCount,
@@ -201,7 +201,7 @@ class SyncRunnerTest {
             source()
             feed("""{"url":"/a","date_published":"2026-11-23T11:59:59Z"}""")
             assertTrue(sync.runOne(sources.list().single().id).newIds.isEmpty())
-            assertTrue(articles.cards(null, 10).first().isEmpty())
+            assertTrue(articles.cards(null, null, 10).first().isEmpty())
         }
 
     @Test fun futureOrMissingDateBecomesNow() =
@@ -330,7 +330,7 @@ class SyncRunnerTest {
             assertEquals(
                 saved,
                 articles
-                    .cards(null, 10)
+                    .cards(null, null, 10)
                     .first()
                     .single()
                     .id,

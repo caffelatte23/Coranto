@@ -163,11 +163,11 @@ class A11yTest {
         // 見出し、出典、時刻、既読の順に1つで読まれる
         val (title, meta) = texts("記事3")
         assertEquals("記事3", title)
-        assertEquals(true, Regex("^.+　.+　既読$").matches(meta))
-        click("新着")
-        waitFor("記事4")
-        audit("新着")
-        click("トップ")
+        assertEquals(true, Regex("^.+・.+・既読$").matches(meta))
+        click("Android")
+        waitFor("この分野の記事はまだありません。")
+        audit("分野")
+        click("すべて")
     }
 
     private fun readLater() {

@@ -87,10 +87,10 @@ class MainScreenTabTest {
             }
         }
         waitFor { displayed("Android") }
-        val labels = listOf("トップ", "新着", "Android", "Web", "AI")
+        val labels = listOf("すべて", "Android", "Web", "AI")
         for (scale in listOf(1f, 2f)) {
             compose.runOnIdle { size.floatValue = scale }
-            for (selected in listOf("トップ", "Android")) {
+            for (selected in listOf("すべて", "Android")) {
                 compose.onNodeWithText(selected).performClick()
                 waitFor { compose.onNodeWithText(selected).isSelected() }
                 val baselines =
@@ -133,6 +133,7 @@ class MainScreenTabTest {
                         urlKey = "$key",
                         url = "https://example.com/$key",
                         title = "記事$key。",
+                        topic = if (key > 20) Topic.Android.name else null,
                         publishedAt = now - key,
                         fetchedAt = now - key,
                     ),
@@ -144,7 +145,7 @@ class MainScreenTabTest {
         runBlocking {
             container.db
                 .articleDao()
-                .cards(null, 100)
+                .cards(null, null, 100)
                 .first()
                 .filter { it.readAt != null }
                 .map { it.title }
@@ -170,7 +171,8 @@ class MainScreenTabTest {
     }
 
     @Test
-    fun eachTabKeepsItsOwnScrollPosition() {
+    fun eachTopicKeepsItsOwnScrollPosition() {
+        runBlocking { container.settingStore.update { it.copy(topics = listOf(Topic.Android)) } }
         insert(40)
         compose.setContent {
             CorantoTheme(ThemeName.Light) { MainScreen(container, onAddSource = {}, onSettings = {}) }
@@ -180,12 +182,12 @@ class MainScreenTabTest {
         val title = shown()
         val before = top(title)
 
-        compose.onNodeWithText("新着").performClick()
+        compose.onNodeWithText("Android").performClick()
 
         // 分野の中身は DB から後で届くので、切り替わるまで待つ
-        waitFor { compose.onNodeWithText("新着").isSelected() && displayed("Coranto") }
-        scroll(20)
-        compose.onNodeWithText("トップ").performClick()
-        waitFor { compose.onNodeWithText("トップ").isSelected() && displayed(title) && top(title) == before }
+        waitFor { compose.onNodeWithText("Android").isSelected() && displayed("記事21。") }
+        scroll(12)
+        compose.onNodeWithText("すべて").performClick()
+        waitFor { compose.onNodeWithText("すべて").isSelected() && displayed(title) && top(title) == before }
     }
 }

@@ -87,4 +87,5 @@ data class ArticleCard(
     @ColumnInfo(name = "saved_at") val savedAt: Long?,
     @ColumnInfo(name = "source_name") val sourceName: String?,
     @ColumnInfo(name = "source_count") val sourceCount: Int,
+    @ColumnInfo(name = "source_id") val sourceId: Long? = null,
 )

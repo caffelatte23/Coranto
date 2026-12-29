@@ -4,9 +4,11 @@
     <string name="nav_home">ホーム</string>
     <string name="nav_saved">あとで読む</string>
     <string name="nav_sources">ソース</string>
-    <string name="tab_top">トップ</string>
-    <string name="tab_fresh">新着</string>
+    <string name="chip_all">すべて</string>
     <string name="home_empty">まだ記事がありません</string>
+    <string name="home_empty_topic">この分野の記事はまだありません。</string>
+    <string name="filter_source">%1$s の記事だけ</string>
+    <string name="filter_close">絞り込みをやめる</string>
     <string name="time_now">いま</string>
     <string name="time_minutes">%1$d分前</string>
     <string name="time_hours">%1$d時間前</string>
@@ -14,9 +16,9 @@
     <string name="time_days">%1$d日前</string>
     <string name="time_last_week">先週</string>
     <string name="time_date">%1$d月%2$d日</string>
-    <string name="source_more">"%1$s　ほか%2$d件"</string>
-    <string name="meta_time">"　%1$s"</string>
-    <string name="meta_read">"　既読"</string>
+    <string name="source_more">ほか%1$d件</string>
+    <string name="meta_separator">・</string>
+    <string name="meta_read">既読</string>
     <string name="article_back">戻る</string>
     <string name="face_saved">保存済み</string>
     <string name="saved_todo">これから</string>
@@ -106,7 +108,6 @@
     <string name="onboarding_start">はじめる</string>
     <string name="swipe_hint">記事は左右に動かせます。右で保存、左で既読</string>
     <string name="home_refresh">新しい紙面を刷る</string>
-    <string name="home_arrived">いま届いた記事</string>
     <string name="press_pull">引いて新しい紙面を刷る</string>
     <string name="press_release">離すと刷り始めます</string>
     <string name="press_printing">刷っています</string>

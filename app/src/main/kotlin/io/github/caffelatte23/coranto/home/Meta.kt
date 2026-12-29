@@ -1,39 +1,48 @@
 package io.github.caffelatte23.coranto.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.data.db.ArticleCard
+import io.github.caffelatte23.coranto.sources.SourceMark
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.sourceText
 import io.github.caffelatte23.coranto.ui.timeText
 import java.time.ZoneId
 
+/** 出典の印と「出典・時刻・ほかN件・保存済み」。既読は見た目に出さず、読み上げにだけ足す */
 @Composable
-fun Meta(
+fun ArticleMeta(
     card: ArticleCard,
-    now: Long,
-    color: Color,
-    note: String? = null,
+    modifier: Modifier = Modifier,
+    now: Long = System.currentTimeMillis(),
 ) {
-    // 太さは書体ごとに焼き込まれているので、書体ごと切り替える
-    val bold = CorantoTheme.type.lead
     val source = sourceText(card)
-    val time = note ?: timeText(card.publishedAt, now, ZoneId.systemDefault())
-    val read = if (card.readAt != null && note == null) stringResource(R.string.meta_read) else ""
-    val rest = stringResource(R.string.meta_time, time) + read
-    BasicText(
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontFamily = bold.fontFamily, fontWeight = bold.fontWeight)) { append(source) }
-            append(rest)
-        },
-        style = CorantoTheme.type.meta.copy(color = color),
-    )
+    val separator = stringResource(R.string.meta_separator)
+    val more =
+        if (card.sourceCount > 1) stringResource(R.string.source_more, card.sourceCount - 1) else null
+    val saved = if (card.savedAt != null) stringResource(R.string.face_saved) else null
+    val shown =
+        listOfNotNull(source, timeText(card.publishedAt, now, ZoneId.systemDefault()), more, saved)
+            .joinToString(separator)
+    val spoken = if (card.readAt == null) shown else shown + separator + stringResource(R.string.meta_read)
+    Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        SourceMark(source, card.sourceId ?: 0, 18.dp)
+        BasicText(
+            shown,
+            Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) },
+            CorantoTheme.type.meta.copy(color = CorantoTheme.colors.mut),
+        )
+    }
 }
 
 /** 時刻の代わりに出す読む時間。わからなければ空 */

@@ -88,7 +88,7 @@ fun SnackHost(
                     }.padding(horizontal = 14.dp),
                 Alignment.Center,
             ) {
-                BasicText(stringResource(R.string.snack_undo), style = style.copy(color = colors.co))
+                BasicText(stringResource(R.string.snack_undo), style = style.copy(color = colors.bg))
             }
         }
     }

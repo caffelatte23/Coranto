@@ -179,7 +179,7 @@ class SourcesViewModelTest {
             assertTrue(
                 db
                     .articleDao()
-                    .cards(null, 10)
+                    .cards(null, null, 10)
                     .first()
                     .isEmpty(),
             )

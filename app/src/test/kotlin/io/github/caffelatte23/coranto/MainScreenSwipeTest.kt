@@ -207,11 +207,11 @@ class MainScreenSwipeTest {
             up()
         }
 
-        waitFor { shown("いま届いた記事") && shown("2件届きました") }
+        waitFor { shown("届いた二") && shown("2件届きました") }
     }
 
     @Test
-    fun pullingOnTopShowsTheArrivedArticles() {
+    fun pullingAtTheTopAddsTheArrivedArticles() {
         pullWithTwoArrivals()
 
         assertEquals(true, shown("届いた一"))
