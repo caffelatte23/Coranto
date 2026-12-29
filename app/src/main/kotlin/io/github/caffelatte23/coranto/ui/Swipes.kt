@@ -33,6 +33,7 @@ fun HomeSwipe(
     card: ArticleCard,
     swipes: Swipes?,
     modifier: Modifier = Modifier,
+    announce: Boolean = true,
     content: @Composable (Modifier) -> Unit,
 ) {
     val saved = card.savedAt != null
@@ -45,6 +46,7 @@ fun HomeSwipe(
         right = swipes?.action(save, saveDone) { save(card.id, !saved) },
         left = swipes?.action(mark, markDone) { read(card.id, !read) },
         modifier = modifier,
+        announce = announce,
         content = content,
     )
 }
@@ -55,6 +57,7 @@ fun SavedSwipe(
     card: ArticleCard,
     swipes: Swipes?,
     modifier: Modifier = Modifier,
+    announce: Boolean = true,
     content: @Composable (Modifier) -> Unit,
 ) {
     val done = stringResource(R.string.saved_done)
@@ -66,6 +69,7 @@ fun SavedSwipe(
             right = swipes?.action(done, doneMoved, vanishes = card.readAt == null) { finish(card.id) },
             left = swipes?.action(remove, removed, vanishes = true) { remove(card.id) },
             modifier = modifier,
+            announce = announce,
             content = content,
         )
     }

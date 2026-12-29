@@ -121,6 +121,13 @@
     <string name="ai_cancel">キャンセル</string>
     <string name="ai_save">保存</string>
     <string name="ai_failed">APIキーを保存できませんでした</string>
+    <string name="menu_unsave">あとで読むから外す</string>
+    <string name="menu_talk">Claudeで話す</string>
+    <string name="menu_share">共有</string>
+    <string name="menu_browser">ブラウザで開く</string>
+    <string name="menu_only_source">このソースの記事だけ見る</string>
+    <string name="menu_read">既読にする</string>
+    <string name="hint_long_press">長押しでメニュー</string>
     <string name="claude_text">この記事について話したい。\n%1$s\n%2$s</string>
     <string name="notice_channel">新着</string>
     <string name="notice_many">%1$d件届きました</string>

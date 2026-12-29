@@ -42,8 +42,10 @@ import io.github.caffelatte23.coranto.home.aboutMinutes
 import io.github.caffelatte23.coranto.home.settle
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
+import io.github.caffelatte23.coranto.ui.RowMenu
 import io.github.caffelatte23.coranto.ui.SavedSwipe
 import io.github.caffelatte23.coranto.ui.Swipes
+import io.github.caffelatte23.coranto.ui.pressable
 
 @Composable
 fun SavedScreen(
@@ -51,6 +53,7 @@ fun SavedScreen(
     onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
     modifier: Modifier = Modifier,
+    menu: RowMenu? = null,
 ) {
     var done by rememberSaveable { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()
@@ -74,8 +77,8 @@ fun SavedScreen(
             LazyColumn(Modifier.fillMaxWidth().weight(1f).settle(cards.size, y = 6)) {
                 when {
                     cards.isEmpty() -> item { Empty(done) }
-                    done -> done(state.done, onOpen, swipes)
-                    else -> todo(state, onOpen, swipes)
+                    done -> done(state.done, onOpen, swipes, menu)
+                    else -> todo(state, onOpen, swipes, menu)
                 }
             }
         }
@@ -140,22 +143,24 @@ private fun LazyListScope.done(
     cards: List<ArticleCard>,
     onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
+    menu: RowMenu?,
 ) {
-    items(cards, key = { it.id }) { Saved(it, onOpen, stringResource(R.string.saved_read), swipes) }
+    items(cards, key = { it.id }) { Saved(it, onOpen, stringResource(R.string.saved_read), swipes, menu) }
 }
 
 private fun LazyListScope.todo(
     state: SavedState,
     onOpen: (ArticleCard) -> Unit,
     swipes: Swipes?,
+    menu: RowMenu?,
 ) {
     if (state.quick.isNotEmpty()) {
         item { Section(stringResource(R.string.saved_quick)) }
-        items(state.quick, key = { it.id }) { Saved(it, onOpen, aboutMinutes(it), swipes) }
+        items(state.quick, key = { it.id }) { Saved(it, onOpen, aboutMinutes(it), swipes, menu) }
     }
     if (state.long.isNotEmpty()) {
         item { Section(stringResource(R.string.saved_long)) }
-        items(state.long, key = { it.id }) { Saved(it, onOpen, aboutMinutes(it), swipes) }
+        items(state.long, key = { it.id }) { Saved(it, onOpen, aboutMinutes(it), swipes, menu) }
     }
     item {
         BasicText(
@@ -184,11 +189,12 @@ private fun Saved(
     onOpen: (ArticleCard) -> Unit,
     note: String,
     swipes: Swipes?,
+    menu: RowMenu?,
 ) {
     Column(Modifier.padding(horizontal = 16.dp)) {
-        SavedSwipe(card, swipes) {
+        SavedSwipe(card, swipes, announce = menu == null) {
             // この一覧はすべて保存した記事なので、「保存済み」は出さない
-            FeedLine(card.copy(savedAt = null), it.clickable(role = Role.Button) { onOpen(card) }) {
+            FeedLine(card.copy(savedAt = null), it.pressable(card, menu) { onOpen(card) }) {
                 if (note.isNotEmpty()) {
                     BasicText(note, style = CorantoTheme.type.meta.copy(color = CorantoTheme.colors.mut))
                 }

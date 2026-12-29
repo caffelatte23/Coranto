@@ -180,6 +180,7 @@ fun SwipeFace(
     right: SwipeAction?,
     left: SwipeAction?,
     modifier: Modifier = Modifier,
+    announce: Boolean = true,
     content: @Composable (Modifier) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -193,7 +194,7 @@ fun SwipeFace(
     val style = CorantoTheme.type.label.copy(fontSize = 13.5.sp)
     val measurer = rememberTextMeasurer()
     val actions =
-        listOfNotNull(right, left).map {
+        listOfNotNull(right, left).takeIf { announce }.orEmpty().map {
             CustomAccessibilityAction(it.label) {
                 state.run(it)
                 true

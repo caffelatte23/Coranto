@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -53,7 +54,9 @@ import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.HomeSwipe
+import io.github.caffelatte23.coranto.ui.RowMenu
 import io.github.caffelatte23.coranto.ui.Swipes
+import io.github.caffelatte23.coranto.ui.pressable
 import kotlinx.coroutines.launch
 
 /** 選んだ分野は、プロセスが作り直されても戻す。ソースでの絞り込みは、×と端末の戻るで分野に戻る */
@@ -67,10 +70,13 @@ fun Home(
     modifier: Modifier = Modifier,
     onSettings: () -> Unit = {},
     onRefresh: () -> Unit = {},
+    menu: RowMenu? = null,
+    onRestore: (HomeFilter) -> Unit = onShow,
 ) {
     var topic by rememberSaveable { mutableStateOf("") }
     val leave = { onShow(filterOf(topic)) }
-    LaunchedEffect(Unit) { if (state.filter == HomeFilter.All) leave() }
+    val restore by rememberUpdatedState(onRestore)
+    LaunchedEffect(Unit) { if (state.filter == HomeFilter.All) restore(filterOf(topic)) }
     BackHandler(state.filter is HomeFilter.BySource, leave)
     HomeScreen(
         state,
@@ -85,6 +91,7 @@ fun Home(
         onLeaveSource = leave,
         onSettings = onSettings,
         onRefresh = onRefresh,
+        menu = menu,
     )
 }
 
@@ -102,6 +109,7 @@ fun HomeScreen(
     onLeaveSource: () -> Unit = {},
     onSettings: () -> Unit = {},
     onRefresh: () -> Unit = {},
+    menu: RowMenu? = null,
 ) {
     // 読み込み前に並べると、戻したスクロール位置が先頭に切り詰められる
     if (!state.loaded) return
@@ -134,7 +142,7 @@ fun HomeScreen(
                             Spacer(Modifier.height(22.dp))
                         }
                         if (!large) Hairline()
-                        HomeSwipe(card, swipes) {
+                        HomeSwipe(card, swipes, announce = menu == null) {
                             if (large) {
                                 FeedCard(
                                     card,
@@ -143,9 +151,10 @@ fun HomeScreen(
                                     onOpen = { onOpen(card.id) },
                                     modifier = it,
                                     now = now,
+                                    menu = menu,
                                 )
                             } else {
-                                FeedLine(card, it.clickable(role = Role.Button) { onOpen(card.id) }, now)
+                                FeedLine(card, it.pressable(card, menu) { onOpen(card.id) }, now)
                             }
                         }
                         if (large) Spacer(Modifier.height(22.dp))
