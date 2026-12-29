@@ -108,7 +108,6 @@ fun OnboardingRoute(
                 onStarting = { container.firstFetch.value = FirstFetch.Running },
             ) { settings ->
                 scheduleSync(app, settings.intervalMin, settings.wifiOnly)
-                container.showHint.value = true
                 container.syncRunner.run(onFetched = { container.firstFetch.value = FirstFetch.Finished })
             }
         },

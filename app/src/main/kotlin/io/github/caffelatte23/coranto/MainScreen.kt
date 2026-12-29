@@ -53,7 +53,6 @@ import io.github.caffelatte23.coranto.ui.Hairline
 import io.github.caffelatte23.coranto.ui.SnackHost
 import io.github.caffelatte23.coranto.ui.SnackState
 import io.github.caffelatte23.coranto.ui.Swipes
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // 選択中の印の幅。項目の 30%〜70%
@@ -61,8 +60,6 @@ private const val BAR = 0.3f
 
 // 地の色の明るさがこれ未満なら、ダークのテーマ
 private const val DARK = 0.5f
-
-private const val WAIT = 700L
 
 @Composable
 fun MainScreen(
@@ -99,7 +96,6 @@ fun MainScreen(
                     when (tab) {
                         MainTab.Home -> {
                             val state by home.state.collectAsStateWithLifecycle()
-                            if (state.rows.isNotEmpty()) FirstHint(container, swipes)
                             Message(state.message, snack, home::messageShown)
                             Home(
                                 state.copy(firstFetching = fetching),
@@ -244,23 +240,6 @@ private fun firstFetching(
         }
     }
     return fetched == FirstFetch.Running
-}
-
-/** 紙面が出たら、左右に動かせることを1回だけ知らせて、一番上の面を揺らす */
-@Composable
-private fun FirstHint(
-    container: Container,
-    swipes: Swipes,
-) {
-    val show by container.showHint.collectAsStateWithLifecycle()
-    if (!show) return
-    val text = stringResource(R.string.swipe_hint)
-    LaunchedEffect(swipes) {
-        delay(WAIT)
-        swipes.snack.show(text)
-        swipes.wiggle()
-        container.showHint.value = false
-    }
 }
 
 @Composable

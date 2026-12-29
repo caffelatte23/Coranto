@@ -245,20 +245,6 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun hintIsShownOnceWithTheFirstPage() {
-        container.showHint.value = true
-        add(1)
-        main()
-
-        waitFor("記事は左右に動かせます")
-
-        compose.waitUntil(30_000) {
-            compose.waitForIdle()
-            !container.showHint.value
-        }
-    }
-
-    @Test
     fun onboardedUserStartsOnHome() {
         onboarded.finishOnboarding()
 

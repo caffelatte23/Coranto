@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +23,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.Undo
 import io.github.caffelatte23.coranto.theme.CorantoTheme
@@ -71,13 +72,17 @@ fun SnackHost(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .background(colors.ink)
+                .heightIn(min = 48.dp)
+                .background(colors.ink, RoundedCornerShape(10.dp))
                 .padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val style = CorantoTheme.type.tile.copy(fontSize = 14.sp)
-            BasicText(message.text, Modifier.weight(1f).padding(vertical = 8.dp), style.copy(color = colors.bg))
+            val style = CorantoTheme.type.button.copy(color = colors.bg)
+            BasicText(
+                message.text,
+                Modifier.weight(1f).padding(vertical = 8.dp),
+                style.copy(fontWeight = FontWeight.Normal),
+            )
             val undo = message.undo ?: return@Row
             Box(
                 Modifier
@@ -88,7 +93,7 @@ fun SnackHost(
                     }.padding(horizontal = 14.dp),
                 Alignment.Center,
             ) {
-                BasicText(stringResource(R.string.snack_undo), style = style.copy(color = colors.bg))
+                BasicText(stringResource(R.string.snack_undo), style = style)
             }
         }
     }

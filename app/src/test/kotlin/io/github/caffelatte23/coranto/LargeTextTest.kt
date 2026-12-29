@@ -85,14 +85,14 @@ class LargeTextTest {
     }
 
     @Test
-    fun pullMessageFitsInTheBand() {
+    fun pullMessageFitsInTheRow() {
         compose.onRoot().performTouchInput {
             down(Offset(centerX, 200.dp.toPx()))
             repeat(20) { moveBy(Offset(0f, 20.dp.toPx())) }
         }
-        waitFor("離すと刷り始めます")
+        waitFor("新しい記事を取りに行っています")
 
-        assertEquals(false, layout("離すと刷り始めます").hasVisualOverflow)
+        assertEquals(false, layout("新しい記事を取りに行っています").hasVisualOverflow)
     }
 
     @Test

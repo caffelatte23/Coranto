@@ -156,7 +156,7 @@ class MainScreenSwipeTest {
             up()
         }
 
-        waitFor { shown("新しい記事はまだありません") }
+        waitFor { shown("新しい記事はありませんでした") }
         assertEquals(false, opened())
     }
 
@@ -173,7 +173,7 @@ class MainScreenSwipeTest {
         }
         compose.waitForIdle()
 
-        assertEquals(false, shown("新しい記事はまだありません"))
+        assertEquals(false, shown("新しい記事はありませんでした"))
         assertEquals(false, opened())
     }
 
@@ -207,7 +207,7 @@ class MainScreenSwipeTest {
             up()
         }
 
-        waitFor { shown("届いた二") && shown("2件届きました") }
+        waitFor { shown("届いた二") && shown("新しい記事が2件届きました") }
     }
 
     @Test
