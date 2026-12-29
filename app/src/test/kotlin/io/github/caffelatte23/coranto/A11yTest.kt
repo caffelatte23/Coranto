@@ -177,12 +177,12 @@ class A11yTest {
         audit("あとで読む")
         // 開いた記事は「読んだ」に移る。操作メニューから外せる
         click("記事2")
-        waitFor("とっておいた記事はありません")
+        waitFor("ホームで記事を右へ動かすか、長押しのメニューから保存できます。")
         click("読んだ")
         waitFor("記事2")
         audit("読んだ")
         choose("記事2", "あとで読むから外す")
-        waitFor("まだ読み終えた記事はありません")
+        waitFor("読んだ記事はまだありません。")
     }
 
     private fun sources() {

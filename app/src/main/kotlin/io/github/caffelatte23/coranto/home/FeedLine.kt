@@ -26,28 +26,29 @@ import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.sources.SourceMark
 import io.github.caffelatte23.coranto.theme.CorantoTheme
 import io.github.caffelatte23.coranto.ui.sourceText
+import io.github.caffelatte23.coranto.ui.timeText
+import java.time.ZoneId
 
 private const val LINES = 3
 
 /**
  * 小さな行。押す操作は [modifier] で付ける。右の場所は画像がなくても空けておき、
- * あとから画像が届いても高さが変わらないようにする。[trailing] は題名の下に足す
+ * あとから画像が届いても高さが変わらないようにする。[time] は [ArticleMeta] に渡す
  */
 @Composable
 fun FeedLine(
     card: ArticleCard,
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
-    trailing: @Composable () -> Unit = {},
+    time: String? = timeText(card.publishedAt, now, ZoneId.systemDefault()),
 ) {
     var failed by remember(card.imageUrl) { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f)) {
             TitleUnderMeta(
                 title = { Title(card.title, CorantoTheme.type.line, LINES) },
-                meta = { ArticleMeta(card, now = now) },
+                meta = { ArticleMeta(card, now = now, time = time) },
             )
-            trailing()
         }
         Box(
             Modifier

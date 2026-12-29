@@ -114,33 +114,18 @@ class MainScreenSwipeTest {
     }
 
     @Test
-    fun swipingOnTheSavedListFinishesAndRemoves() {
-        insert(savedAt = 0, title = "下の記事")
+    fun swipingOnTheSavedListDoesNothing() {
         val id = insert(savedAt = 1)
         show()
         compose.onNodeWithText("あとで読む").performClick()
-        waitFor { titled("記事") && titled("下の記事") }
-        val below = compose.onNodeWithText("下の記事")
-        val before = below.fetchSemanticsNode().positionInRoot.y
-
-        compose.mainClock.autoAdvance = false
-        swipe(150f)
-        compose.mainClock.advanceTimeBy(100)
-        assertEquals(null, stored(id).readAt)
-        assertEquals(before, below.fetchSemanticsNode().positionInRoot.y)
-        compose.mainClock.autoAdvance = true
-
-        waitFor { stored(id).readAt != null && !titled("記事") }
-        assertEquals(true, below.fetchSemanticsNode().positionInRoot.y < before)
-        assertEquals(false, opened())
-        compose.onNodeWithText("読んだ").performClick()
         waitFor { titled("記事") }
-        compose.mainClock.autoAdvance = false
+
+        swipe(150f)
         swipe(-150f)
-        compose.mainClock.advanceTimeBy(100)
+
         assertEquals(1L, stored(id).savedAt)
-        compose.mainClock.autoAdvance = true
-        waitFor { stored(id).savedAt == null && !titled("記事") }
+        assertEquals(null, stored(id).readAt)
+        assertEquals(true, titled("記事"))
     }
 
     // ソースがないので、通信はしない

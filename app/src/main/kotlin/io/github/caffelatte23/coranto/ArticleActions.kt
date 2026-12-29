@@ -35,9 +35,6 @@ class ArticleActions(
     /** 読み終えた。すでに読んでいれば、その日時を残す */
     suspend fun finish(id: Long): Undo = change(id) { (it.readAt ?: clock()) to it.savedAt }
 
-    /** あとで読むから外す。読んだ記録は残す */
-    suspend fun remove(id: Long): Undo = change(id) { it.readAt to null }
-
     /** [next] は新しい read_at と saved_at */
     private suspend fun change(
         id: Long,

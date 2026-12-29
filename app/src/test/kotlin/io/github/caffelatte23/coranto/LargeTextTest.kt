@@ -108,6 +108,14 @@ class LargeTextTest {
         assertEquals(false, layout(LONG, inSheet = true).hasVisualOverflow)
     }
 
+    @Test
+    fun segmentsFit() {
+        compose.onNodeWithText("あとで読む").performClick()
+        waitFor("これから")
+
+        listOf("これから", "読んだ").forEach { assertEquals(it, false, layout(it).hasVisualOverflow) }
+    }
+
     private companion object {
         const val LONG = "はてなブックマーク テクノロジー"
     }

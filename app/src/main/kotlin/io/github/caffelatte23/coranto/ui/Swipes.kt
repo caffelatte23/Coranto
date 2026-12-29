@@ -1,7 +1,6 @@
 package io.github.caffelatte23.coranto.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.caffelatte23.coranto.ArticleActions
@@ -20,9 +19,8 @@ class Swipes(
     fun action(
         label: String,
         done: String,
-        vanishes: Boolean = false,
         change: suspend ArticleActions.() -> Undo,
-    ) = SwipeAction(label, vanishes) {
+    ) = SwipeAction(label) {
         withContext(NonCancellable) { snack.show(done, actions.change()) }
     }
 }
@@ -49,28 +47,4 @@ fun HomeSwipe(
         announce = announce,
         content = content,
     )
-}
-
-/** あとで読むの面。右で「読んだ」へ、左で外す */
-@Composable
-fun SavedSwipe(
-    card: ArticleCard,
-    swipes: Swipes?,
-    modifier: Modifier = Modifier,
-    announce: Boolean = true,
-    content: @Composable (Modifier) -> Unit,
-) {
-    val done = stringResource(R.string.saved_done)
-    val doneMoved = stringResource(R.string.snack_done)
-    val remove = stringResource(R.string.swipe_remove)
-    val removed = stringResource(R.string.snack_removed)
-    key(card.id) {
-        SwipeFace(
-            right = swipes?.action(done, doneMoved, vanishes = card.readAt == null) { finish(card.id) },
-            left = swipes?.action(remove, removed, vanishes = true) { remove(card.id) },
-            modifier = modifier,
-            announce = announce,
-            content = content,
-        )
-    }
 }
