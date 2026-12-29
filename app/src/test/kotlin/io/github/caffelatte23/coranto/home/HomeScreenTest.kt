@@ -189,7 +189,7 @@ class HomeScreenTest {
         compose.setContent {
             CorantoTheme(ThemeName.Light) { HomeScreen(state, onShow = {}, onOpen = {}, swipes = null) }
         }
-        compose.onNodeWithText("取得しています").assertIsDisplayed()
+        compose.onNodeWithText("新しい記事を取りに行っています").assertIsDisplayed()
         compose.runOnIdle { state = HomeState() }
         compose.onNodeWithText("まだ記事がありません").assertIsDisplayed()
         compose.runOnIdle { state = HomeState(offline = true) }

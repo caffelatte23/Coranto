@@ -27,19 +27,11 @@ private fun ThemeSample() {
                             listOf(
                                 bg,
                                 ink,
-                                tx,
                                 mut,
                                 hair,
                                 field,
                                 accent,
                                 picture,
-                                band,
-                                co,
-                                ye,
-                                bl,
-                                gr,
-                                vi,
-                                ai,
                             ).forEach {
                                 Box(Modifier.weight(1f).height(32.dp).background(it))
                             }

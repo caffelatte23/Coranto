@@ -90,7 +90,7 @@ private fun Screens(
 ) {
     val tab = rememberSaveable { mutableStateOf(MainTab.Home) }
     val backStack = rememberNavBackStack(if (onboarded) Route.Main else Route.Onboarding)
-    // はじめにを終えたら紙面に入れ替える
+    // はじめにを終えたらホームに入れ替える
     LaunchedEffect(onboarded) {
         val at = backStack.indexOf(Route.Onboarding)
         if (onboarded && at >= 0) backStack[at] = Route.Main

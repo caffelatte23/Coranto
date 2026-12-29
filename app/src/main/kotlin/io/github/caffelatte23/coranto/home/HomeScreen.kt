@@ -234,7 +234,7 @@ private fun Header(
 private fun Empty(state: HomeState) {
     val message =
         when {
-            state.firstFetching -> R.string.sources_fetching
+            state.firstFetching -> R.string.refreshing
             state.filter is HomeFilter.ByTopic -> R.string.home_empty_topic
             state.offline -> R.string.sources_network
             else -> R.string.home_empty

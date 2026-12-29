@@ -1,5 +1,6 @@
 package io.github.caffelatte23.coranto.onboarding
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import io.github.caffelatte23.coranto.core.Topic
 import io.github.caffelatte23.coranto.data.SettingStore
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.InputStream
 
+private const val TOPICS = "topics"
+
 /** はじめにで並べる順。分野のタブもこの順になる */
 val onboardingTopics =
     with(Topic.entries) {
@@ -38,10 +41,16 @@ class OnboardingViewModel(
     private val sources: SourceDao,
     private val store: SettingStore,
     private val scope: CoroutineScope,
+    private val saved: SavedStateHandle,
     private val onStarting: () -> Unit = {},
     private val begin: suspend (Settings) -> Unit,
 ) : ViewModel() {
-    private val mutableTopics = MutableStateFlow(setOf(Topic.Android, Topic.Web, Topic.Ai))
+    // 画面が作り直されても、選んだ分野を残す
+    private val mutableTopics =
+        MutableStateFlow(
+            saved.get<ArrayList<String>>(TOPICS)?.map(Topic::valueOf)?.toSet()
+                ?: setOf(Topic.Android, Topic.Web, Topic.Ai),
+        )
     val topics: StateFlow<Set<Topic>> = mutableTopics.asStateFlow()
 
     private val mutableNotice = MutableStateFlow<OpmlNotice?>(null)
@@ -51,6 +60,7 @@ class OnboardingViewModel(
 
     fun toggle(topic: Topic) {
         mutableTopics.update { if (topic in it) it - topic else it + topic }
+        saved[TOPICS] = ArrayList(topics.value.map { it.name })
     }
 
     fun noticeShown() {

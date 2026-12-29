@@ -1,6 +1,7 @@
 package io.github.caffelatte23.coranto.onboarding
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.work.Configuration
@@ -81,7 +83,7 @@ class OnboardingViewModelTest {
     fun close() = models.close(db, scope)
 
     private fun model(begin: suspend (Settings) -> Unit = { begun.complete(it) }) =
-        models.track(OnboardingViewModel(db.sourceDao(), store, scope, begin = begin))
+        models.track(OnboardingViewModel(db.sourceDao(), store, scope, SavedStateHandle(), begin = begin))
 
     private fun <T> await(value: CompletableDeferred<T>) = runBlocking { withTimeout(30_000) { value.await() } }
 
@@ -103,6 +105,28 @@ class OnboardingViewModelTest {
             Topic.Android.name,
             sources().first { it.feedUrl == feedsFor(Topic.Android).first().url }.topic,
         )
+    }
+
+    @Test
+    fun noTopicStillStarts() {
+        val model = model()
+        defaults.forEach(model::toggle)
+
+        model.start()
+
+        assertEquals(emptyList<Topic>(), await(begun).topics)
+        assertEquals(BaseFeeds.map { it.url }.toSet(), sources().map { it.feedUrl }.toSet())
+        assertEquals(3, sources().size)
+    }
+
+    @Test
+    fun topicsSurviveRecreation() {
+        val saved = SavedStateHandle()
+
+        fun recreate() = models.track(OnboardingViewModel(db.sourceDao(), store, scope, saved) {})
+        recreate().toggle(Topic.Ios)
+
+        assertEquals(defaults + Topic.Ios, recreate().topics.value)
     }
 
     @Test
@@ -201,7 +225,7 @@ class OnboardingScreenTest {
         }
 
     @Test
-    fun sourceListFollowsTopics() {
+    fun topicsChangeSourceList() {
         compose.setContent {
             CorantoTheme(ThemeName.Light) { OnboardingRoute(container) }
         }
@@ -218,15 +242,41 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun emptyMessageWaitsForTheFirstFetch() {
+    @Config(qualifiers = "w320dp-h568dp", fontScale = 2f)
+    fun fitsAtLargeText() {
+        var started = 0
+        compose.setContent {
+            CorantoTheme(ThemeName.Light) { OnboardingScreen(defaults, {}, {}, { started++ }) }
+        }
+
+        compose.onNode(hasText("Kotlin Blog", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("OPMLを使う").assertIsDisplayed()
+        compose.onNodeWithText("はじめる").assertIsDisplayed().performClick()
+
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun firstFetchOffline() {
+        runBlocking {
+            container.db.sourceDao().insert(Source(feedUrl = "https://example.com/f", title = "a", error = "network"))
+        }
+        container.firstFetch.value = FirstFetch.Finished
+        main()
+
+        waitFor("つながりませんでした")
+    }
+
+    @Test
+    fun firstFetchShowsProgress() {
         container.firstFetch.value = FirstFetch.Running
         main()
-        waitFor("取得しています")
+        waitFor("新しい記事を取りに行っています")
         assertEquals(false, has("まだ記事がありません"))
 
         container.firstFetch.value = FirstFetch.Finished
         waitFor("まだ記事がありません")
-        assertEquals(false, has("取得しています"))
+        assertEquals(false, has("新しい記事を取りに行っています"))
     }
 
     @Test

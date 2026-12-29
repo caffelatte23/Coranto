@@ -104,7 +104,7 @@
     <string name="snack_unread">未読に戻しました</string>
     <string name="snack_done">「読んだ」に移しました</string>
     <string name="snack_removed">あとで読むから外しました</string>
-    <string name="onboarding_title">技術の新着を、\nひとつの紙面で。</string>
+    <string name="onboarding_title">技術の新着を、画像つきで流し見する。</string>
     <string name="onboarding_note">読みたい分野を選ぶと、おすすめのソースを入れておきます。あとから変えられます。</string>
     <string name="onboarding_sources">入れておくソース</string>
     <string name="list_separator">、</string>
