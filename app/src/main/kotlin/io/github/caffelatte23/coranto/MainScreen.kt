@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.caffelatte23.coranto.data.db.ArticleCard
 import io.github.caffelatte23.coranto.home.Home
+import io.github.caffelatte23.coranto.home.HomeFilter
 import io.github.caffelatte23.coranto.home.HomeRefresh
 import io.github.caffelatte23.coranto.home.HomeViewModel
 import io.github.caffelatte23.coranto.home.settle
@@ -72,6 +73,9 @@ fun MainScreen(
     home: HomeViewModel = homeViewModel(container),
     tap: Incoming.Tap? = null,
     onConsume: () -> Unit = {},
+    onSearch: () -> Unit = {},
+    onlySource: HomeFilter.BySource? = null,
+    onShowSource: () -> Unit = {},
 ) {
     val holder = rememberSaveableStateHolder()
     val snack = remember { SnackState() }
@@ -85,6 +89,7 @@ fun MainScreen(
             onTab(MainTab.Home)
         }
     val now = rememberNow(home::onStart, home::onStop)
+    ShowSource(onlySource, onShowSource, home::show)
     val fetching = firstFetching(container, home::rebuild)
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(CorantoTheme.colors.bg).safeDrawingPadding()) {
@@ -103,6 +108,7 @@ fun MainScreen(
                                 onRefresh = home::refresh,
                                 menu = host.menu,
                                 onRestore = home::restore,
+                                onSearch = onSearch,
                                 onOpen = { open(state.cards.getValue(it)) },
                             )
                             if (state.loaded) host.Show { state.cards[it] }
@@ -150,7 +156,7 @@ private fun rememberNow(
 
 /** 記事を元のサイトで開いて、読んだ印を付ける */
 @Composable
-private fun opener(
+internal fun opener(
     container: Container,
     onBrowse: () -> Unit,
 ): (ArticleCard) -> Unit {
@@ -285,6 +291,23 @@ private fun Message(
         if (message != null) {
             snack.show(message)
             shown()
+        }
+    }
+}
+
+/** 探す画面で「このソースの記事だけ見る」を選んだら、戻ったホームを絞る */
+@Composable
+private fun ShowSource(
+    source: HomeFilter.BySource?,
+    onConsume: () -> Unit,
+    show: (HomeFilter) -> Unit,
+) {
+    val consume by rememberUpdatedState(onConsume)
+    val apply by rememberUpdatedState(show)
+    LaunchedEffect(source) {
+        if (source != null) {
+            apply(source)
+            consume()
         }
     }
 }

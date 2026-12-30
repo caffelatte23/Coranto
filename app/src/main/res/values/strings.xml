@@ -110,13 +110,6 @@
     <string name="refreshing">新しい記事を取りに行っています</string>
     <string name="refresh_new">新しい記事が%1$d件届きました</string>
     <string name="refresh_none">新しい記事はありませんでした</string>
-    <string name="ai_title">AI</string>
-    <string name="ai_key">APIキー</string>
-    <string name="ai_set">設定済み</string>
-    <string name="ai_unset">未設定</string>
-    <string name="ai_cancel">キャンセル</string>
-    <string name="ai_save">保存</string>
-    <string name="ai_failed">APIキーを保存できませんでした</string>
     <string name="menu_unsave">あとで読むから外す</string>
     <string name="menu_talk">Claudeで話す</string>
     <string name="menu_share">共有</string>
@@ -132,4 +125,12 @@
     <string name="notice_allow">通知を許可する</string>
     <string name="notice_later">今はしない</string>
     <string name="notice_settings">端末の通知設定を開く</string>
+    <string name="search_entry">届いた記事を探す</string>
+    <string name="search_field">探す言葉</string>
+    <string name="search_placeholder">例：Compose のビルドを速くしたい</string>
+    <string name="search_clear">言葉を消す</string>
+    <string name="search_hint">言葉を含む記事を新しい順に出します。</string>
+    <string name="search_plain">「%1$s」を含む記事 %2$d件（新しい順）</string>
+    <string name="search_widened">「%1$s」に近い言葉を含む記事 %2$d件（新しい順）</string>
+    <string name="search_empty">「%1$s」を含む記事はありません</string>
 </resources>

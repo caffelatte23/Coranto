@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,16 +33,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
-import io.github.caffelatte23.coranto.data.KeyBox
 import io.github.caffelatte23.coranto.data.Settings
 import io.github.caffelatte23.coranto.data.sync.scheduleSync
+import io.github.caffelatte23.coranto.home.HomeFilter
 import io.github.caffelatte23.coranto.onboarding.OnboardingRoute
-import io.github.caffelatte23.coranto.settings.AiSettings
+import io.github.caffelatte23.coranto.search.SearchRoute
 import io.github.caffelatte23.coranto.settings.RevealState
 import io.github.caffelatte23.coranto.settings.SettingsActions
 import io.github.caffelatte23.coranto.settings.SettingsScreen
@@ -89,29 +92,14 @@ private fun Screens(
     onConsume: () -> Unit,
 ) {
     val tab = rememberSaveable { mutableStateOf(MainTab.Home) }
+    var onlySource by remember { mutableStateOf<HomeFilter.BySource?>(null) }
     val backStack = rememberNavBackStack(if (onboarded) Route.Main else Route.Onboarding)
     // はじめにを終えたらホームに入れ替える
     LaunchedEffect(onboarded) {
         val at = backStack.indexOf(Route.Onboarding)
         if (onboarded && at >= 0) backStack[at] = Route.Main
     }
-    val opened by rememberUpdatedState(onConsume)
-    LaunchedEffect(request) {
-        when (request) {
-            is Incoming.Share -> {
-                backStack.removeAll { it is Route.AddSource }
-                backStack.add(Route.AddSource(request.url))
-                opened()
-            }
-
-            is Incoming.Tap -> {
-                while (backStack.size > 1) backStack.removeLastOrNull()
-                if (!onboarded) opened()
-            }
-
-            null -> {}
-        }
-    }
+    OpenRequest(request, backStack, onboarded, onConsume)
     // 続けて押しても、最後の画面は残す
     val back: () -> Unit = {
         reveal.clear()
@@ -139,6 +127,9 @@ private fun Screens(
                         onConsume = onConsume,
                         tab = tab.value,
                         onTab = { tab.value = it },
+                        onSearch = { backStack.add(Route.Search) },
+                        onlySource = onlySource,
+                        onShowSource = { onlySource = null },
                     )
                 }
                 entry<Route.Settings> {
@@ -149,8 +140,42 @@ private fun Screens(
                 }
                 entry<Route.Theme> { ThemeRoute(container, reveal, back) }
                 entry<Route.AddSource> { AddSourceRoute(container, it.url, back) }
+                entry<Route.Search> {
+                    SearchRoute(container, back) { source ->
+                        onlySource = source
+                        tab.value = MainTab.Home
+                        back()
+                    }
+                }
             },
     )
+}
+
+/** 共有や通知から開いたときに、画面の重なりを合わせる */
+@Composable
+private fun OpenRequest(
+    request: Incoming?,
+    backStack: NavBackStack<NavKey>,
+    onboarded: Boolean,
+    onConsume: () -> Unit,
+) {
+    val opened by rememberUpdatedState(onConsume)
+    LaunchedEffect(request) {
+        when (request) {
+            is Incoming.Share -> {
+                backStack.removeAll { it is Route.AddSource }
+                backStack.add(Route.AddSource(request.url))
+                opened()
+            }
+
+            is Incoming.Tap -> {
+                while (backStack.size > 1) backStack.removeLastOrNull()
+                if (!onboarded) opened()
+            }
+
+            null -> {}
+        }
+    }
 }
 
 @Composable
@@ -236,7 +261,6 @@ internal fun SettingsRoute(
     container: Container,
     onTheme: () -> Unit,
     onBack: () -> Unit,
-    keys: KeyBox = container.keyBox,
     model: SettingsViewModel = settingsViewModel(container),
     onSources: () -> Unit,
 ) {
@@ -244,8 +268,6 @@ internal fun SettingsRoute(
     val settings = state ?: return
     val snack = remember { SnackState() }
     val notice by model.notice.collectAsStateWithLifecycle()
-    val hasKey by keys.hasKey.collectAsStateWithLifecycle()
-    LaunchedEffect(keys) { if (keys.hasKey.value) keys.load() }
     val notifying by model.notifying.collectAsStateWithLifecycle()
     val onExport = rememberExport(model::exportOpml)
     OpmlSnack(notice, model::noticeShown, snack)
@@ -264,9 +286,7 @@ internal fun SettingsRoute(
             ),
             notifying = notifying,
             modifier = screen,
-        ) {
-            AiSettings(hasKey, keys::save)
-        }
+        )
         SnackHost(snack, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp))
     }
 }

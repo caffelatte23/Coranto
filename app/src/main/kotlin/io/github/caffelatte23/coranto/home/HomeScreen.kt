@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import io.github.caffelatte23.coranto.R
 import io.github.caffelatte23.coranto.core.FeedRow
 import io.github.caffelatte23.coranto.core.Topic
@@ -72,6 +77,7 @@ fun Home(
     onRefresh: () -> Unit = {},
     menu: RowMenu? = null,
     onRestore: (HomeFilter) -> Unit = onShow,
+    onSearch: () -> Unit = {},
 ) {
     var topic by rememberSaveable { mutableStateOf("") }
     val leave = { onShow(filterOf(topic)) }
@@ -91,6 +97,7 @@ fun Home(
         onLeaveSource = leave,
         onSettings = onSettings,
         onRefresh = onRefresh,
+        onSearch = onSearch,
         menu = menu,
     )
 }
@@ -110,6 +117,7 @@ fun HomeScreen(
     onSettings: () -> Unit = {},
     onRefresh: () -> Unit = {},
     menu: RowMenu? = null,
+    onSearch: () -> Unit = {},
 ) {
     // 読み込み前に並べると、戻したスクロール位置が先頭に切り詰められる
     if (!state.loaded) return
@@ -126,7 +134,12 @@ fun HomeScreen(
             val list = rememberLazyListState()
             KeepUp(list, state.rows)
             LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 24.dp)) {
-                item("header") { Header(onSettings, onRefresh) }
+                item("header") {
+                    Column {
+                        Header(onSettings, onRefresh)
+                        SearchEntry(onSearch)
+                    }
+                }
                 item("refreshing") { refreshingRow() }
                 stickyHeader("filter") { FilterBar(state, onShow, onLeaveSource, chipScroll) }
                 if (state.rows.isEmpty()) item("empty") { Empty(state) }
@@ -274,4 +287,38 @@ private fun rememberForward(state: HomeState): Boolean {
     val at = if (filter is HomeFilter.ByTopic) state.topics.indexOf(filter.topic) + 1 else 0
     val last = remember { mutableIntStateOf(at) }
     return remember(at) { (at >= last.intValue).also { last.intValue = at } }
+}
+
+/** 探す画面への入り口。見た目は 46dp、押せる範囲は 48dp */
+@Composable
+private fun SearchEntry(
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = CorantoTheme.colors
+    Box(
+        modifier
+            // 大きい文字でもチップとくっつかないように空ける
+            .padding(bottom = 4.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onSearch)
+            .padding(start = 16.dp, end = 16.dp, top = 1.dp, bottom = 1.dp),
+        propagateMinConstraints = true,
+    ) {
+        Row(
+            Modifier
+                .heightIn(min = 46.dp)
+                .background(colors.field, RoundedCornerShape(23.dp))
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            Arrangement.spacedBy(10.dp),
+            Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.ic_search), null, colorFilter = ColorFilter.tint(colors.mut))
+            BasicText(
+                stringResource(R.string.search_entry),
+                style = CorantoTheme.type.meta.copy(color = colors.mut, fontSize = 14.5.sp, lineHeight = 20.sp),
+            )
+        }
+    }
 }

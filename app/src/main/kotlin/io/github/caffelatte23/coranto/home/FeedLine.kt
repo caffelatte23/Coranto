@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.caffelatte23.coranto.data.db.ArticleCard
@@ -41,6 +42,7 @@ fun FeedLine(
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
     time: String? = timeText(card.publishedAt, now, ZoneId.systemDefault()),
+    picture: DpSize = DpSize(104.dp, 72.dp),
 ) {
     var failed by remember(card.imageUrl) { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
@@ -52,7 +54,7 @@ fun FeedLine(
         }
         Box(
             Modifier
-                .size(104.dp, 72.dp)
+                .size(picture)
                 .clip(RoundedCornerShape(8.dp))
                 .background(CorantoTheme.colors.field),
             Alignment.Center,
