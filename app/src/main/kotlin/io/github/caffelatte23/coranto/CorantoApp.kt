@@ -186,7 +186,13 @@ private fun AddSourceRoute(
 private fun SystemBars(dark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
     LaunchedEffect(activity, dark) {
-        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        // auto だと、3ボタンのナビゲーションバーの後ろに端末が幕を敷く
+        val style =
+            if (dark) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            }
         activity.enableEdgeToEdge(style, style)
     }
 }

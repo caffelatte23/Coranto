@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="launcher_background">#43324F</color>
+    <color name="launcher_background">#FAFAF7</color>
     <!-- 起動直後の窓の地。CorantoColors の bg と同じ値 -->
     <color name="window_bg">#FAFAF7</color>
 </resources>
