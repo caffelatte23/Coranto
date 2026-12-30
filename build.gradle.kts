@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 buildscript {
     // ビルドの道具が引く古い版に既知の脆弱性があるので、直った版にそろえる。上流が上げたら消す。アプリには入らない
-    val patchedTools by extra(
+    val patchedTools =
         listOf(
             "com.google.guava:guava:33.7.2-jre",
             "org.apache.commons:commons-lang3:3.18.0",
@@ -14,9 +14,11 @@ buildscript {
             "org.bouncycastle:bcutil-jdk18on:1.85",
             "org.freemarker:freemarker:2.3.35",
             "org.jdom:jdom2:2.0.6.1",
-        ),
-    )
+        )
     configurations.classpath { resolutionStrategy.force(patchedTools) }
+    allprojects {
+        configurations.configureEach { resolutionStrategy.force(patchedTools) }
+    }
 }
 
 plugins {
@@ -32,11 +34,6 @@ plugins {
     alias(libs.plugins.room) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.spotless)
-}
-
-val patchedTools: List<String> by extra
-allprojects {
-    configurations.configureEach { resolutionStrategy.force(patchedTools) }
 }
 
 // ktlint はファイル単位で全モジュールを見る（AGP 内蔵 Kotlin のソースセットに依存しない）
