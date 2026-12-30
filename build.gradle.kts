@@ -1,6 +1,26 @@
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
+buildscript {
+    // ビルドの道具が引く古い版に既知の脆弱性があるので、直った版にそろえる。上流が上げたら消す。アプリには入らない
+    val patchedTools =
+        listOf(
+            "com.google.guava:guava:33.7.2-jre",
+            "org.apache.commons:commons-lang3:3.18.0",
+            "org.apache.httpcomponents:httpclient:4.5.14",
+            "org.bitbucket.b_c:jose4j:0.9.6",
+            "org.bouncycastle:bcpkix-jdk18on:1.85",
+            "org.bouncycastle:bcprov-jdk18on:1.85",
+            "org.bouncycastle:bcutil-jdk18on:1.85",
+            "org.freemarker:freemarker:2.3.35",
+            "org.jdom:jdom2:2.0.6.1",
+        )
+    configurations.classpath { resolutionStrategy.force(patchedTools) }
+    allprojects {
+        configurations.configureEach { resolutionStrategy.force(patchedTools) }
+    }
+}
+
 plugins {
     alias(libs.plugins.kover)
     base
