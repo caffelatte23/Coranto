@@ -54,7 +54,6 @@ class A11yTest {
     }
 
     private suspend fun seed() {
-        app.container.settingStore.update { it.copy(aiOn = true) }
         val now = System.currentTimeMillis()
         for (i in 1..4) {
             app.container.db.articleDao().insert(
@@ -204,10 +203,6 @@ class A11yTest {
         click("設定")
         waitFor("テーマ")
         audit("設定")
-        click("APIキー")
-        waitFor("キャンセル")
-        audit("APIキー")
-        click("キャンセル")
         click("テーマ")
         waitFor("ライト")
         audit("テーマ")

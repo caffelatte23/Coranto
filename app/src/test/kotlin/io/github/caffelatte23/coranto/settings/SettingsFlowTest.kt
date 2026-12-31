@@ -52,7 +52,7 @@ class SettingsFlowTest {
     fun sectionsInOrder() {
         openSettings().use {
             val tops =
-                listOf("表示", "更新", "通知", "AI", "データ").map {
+                listOf("表示", "更新", "通知", "データ").map {
                     compose
                         .onNodeWithText(it)
                         .fetchSemanticsNode()

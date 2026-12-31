@@ -39,7 +39,6 @@ fun SettingsScreen(
     actions: SettingsActions,
     notifying: Int,
     modifier: Modifier = Modifier,
-    ai: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.settings_title), onBack)
@@ -81,8 +80,6 @@ fun SettingsScreen(
                 actions.onSources,
             )
             if (notifying > 0 && rememberNotificationPermission().blocked) NotificationSettingsLink()
-            SectionLabel(stringResource(R.string.ai_title))
-            ai()
             SectionLabel(stringResource(R.string.settings_data))
             SettingRow(stringResource(R.string.opml_export), onClick = actions.onExport)
         }

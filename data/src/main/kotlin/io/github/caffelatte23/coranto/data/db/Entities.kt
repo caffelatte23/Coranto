@@ -72,6 +72,11 @@ data class Setting(
     val value: String,
 )
 
+data class ArticleMatch(
+    val id: Long,
+    @ColumnInfo(name = "published_at") val publishedAt: Long,
+)
+
 /** 一覧に出すぶんの記事 */
 data class ArticleCard(
     val id: Long,

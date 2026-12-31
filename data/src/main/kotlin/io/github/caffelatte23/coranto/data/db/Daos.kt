@@ -125,6 +125,20 @@ abstract class ArticleCardDao : ArticleMarkDao() {
 
     @Query(CARDS + "WHERE a.id IN (:ids)")
     protected abstract suspend fun cardsIn(ids: List<Long>): List<ArticleCard>
+
+    /** [ids] の記事の、いまの状態。並びは決まっていない。[ids] は900件まで */
+    @Query(CARDS + "WHERE a.id IN (:ids)")
+    abstract fun watch(ids: List<Long>): Flow<List<ArticleCard>>
+
+    /** 題名・要約・出典の名前のどれかに [q] を含む記事。[q] の % と _ と \ は \ で逃がして渡す */
+    @Query(
+        """SELECT a.id, a.published_at FROM article a
+           WHERE a.title LIKE '%' || :q || '%' ESCAPE '\'
+              OR a.summary LIKE '%' || :q || '%' ESCAPE '\'
+              OR EXISTS (SELECT 1 FROM article_source x JOIN source s ON s.id = x.source_id
+                         WHERE x.article_id = a.id AND s.title LIKE '%' || :q || '%' ESCAPE '\')""" + NEWEST,
+    )
+    abstract suspend fun matches(q: String): List<ArticleMatch>
 }
 
 @Dao

@@ -21,6 +21,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Theme : Route
+
+    @Serializable
+    data object Search : Route
 }
 
 /** 下のメニュー */
