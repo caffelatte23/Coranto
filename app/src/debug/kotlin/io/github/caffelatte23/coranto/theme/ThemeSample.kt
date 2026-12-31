@@ -40,13 +40,8 @@ private fun ThemeSample() {
                     with(CorantoTheme.type) {
                         listOf(
                             logo,
-                            article,
-                            hero,
-                            headline,
                             section,
-                            tall,
                             tile,
-                            lead,
                             body,
                             title,
                             card,

@@ -1,13 +1,13 @@
 # Coranto
 
-技術記事を、画像つきのカードで流し見するアプリ。記事は元のサイトで開く。紙面で作った v0.1.0 からの作り替えの途中で、コードには古い画面が残っている。Android専用（最低 Android 10）、Kotlin + Jetpack Compose。Android Studio は使わず、Gradle Wrapper とコマンドラインで開発する。
+技術記事を、画像つきのカードで流し見するアプリ。記事は元のサイトで開く。Android専用（最低 Android 10）、Kotlin + Jetpack Compose。Android Studio は使わず、Gradle Wrapper とコマンドラインで開発する。
 
 ## 資料
 
 作業の前に、該当する Issue と、そこから参照されている資料を読む。
 
 - 作業の単位: GitHub の Issue（Task N ＝ Issue #N、マイルストーン v1.0.0）。手順・型・テストは Issue にある
-- `docs/plans/v2.md` — 全 Task に共通する決まり、順番、設計書に足した決めごと（`v1.md` は紙面で作ったときの計画）
+- `docs/plans/v2.md` — 全 Task に共通する決まり、順番、設計書に足した決めごと
 - `docs/detailed-design.md` — DB・取得・カードの並べ方・探す・画面の細部
 - `docs/basic-design.md` — 機能の範囲、配色と文字、動き、非機能要件
 - `docs/design/screens/` — 全画面の見本の画像。見た目はこれを正とする

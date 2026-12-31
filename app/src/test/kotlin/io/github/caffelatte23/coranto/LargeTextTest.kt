@@ -120,3 +120,17 @@ class LargeTextTest {
         const val LONG = "はてなブックマーク テクノロジー"
     }
 }
+
+private const val LARGE = 1.15f
+
+/** 端末の文字が 200% でアプリが「大きめ」でも、全部の画面を歩けて、文字が切れない */
+@Config(qualifiers = "w412dp-h915dp-420dpi", fontScale = 2f)
+class LargeTextWalkTest : A11yTest() {
+    override val textSize = LARGE
+}
+
+/** 同じ条件の横向き */
+@Config(qualifiers = "w915dp-h412dp-land-420dpi", fontScale = 2f)
+class LargeTextLandscapeTest : A11yTest() {
+    override val textSize = LARGE
+}
