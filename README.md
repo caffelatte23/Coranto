@@ -1,60 +1,106 @@
-# Coranto
+<h1 align="center">Coranto</h1>
 
-技術記事を、画像つきのカードで流し見する Android アプリ。記事は元のサイトで開く。推薦も広告もなく、自分で選んだフィードの新着を新しい順に届ける。自前のサーバーやアカウントはない。
+<p align="center">
+  <strong>A calm, local-first tech news reader for Android.</strong><br>
+  Browse your own RSS feeds as visual cards in chronological order — no algorithms, no ads, no accounts.
+</p>
 
-Android 10 以上。1.0.0 はまだリリースしていない。
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Android%2010%2B-3DDC84.svg" alt="Platform: Android 10+">
+  <img src="https://img.shields.io/badge/language-Kotlin-7F52FF.svg" alt="Language: Kotlin">
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg" alt="UI: Jetpack Compose">
+</p>
 
-## できること
+---
 
-- 新着を、画像つきの大きなカードと小さな行で流し見する。分野のチップで絞れて、引くと更新する
-- 記事を押すと、元のサイトをブラウザの画面（Custom Tabs）で開く
-- 「あとで読む」への保存と既読。記事を長押しするとメニュー、ホームでは左右に動かす操作も使える
-- ソースの追加（URL、ほかのアプリからの共有、おすすめ、OPML）と OPML の書き出し
-- 届いた記事を言葉で探す（題名・要約・出典の文字の一致）
-- テーマ、文字の大きさ、更新の間隔、通知の設定
+Coranto is a personal Android app for skimming technical articles from feeds you choose. Articles open directly on their original site via Chrome Custom Tabs, and all feed data lives on your device with no backend server.
 
-変更の一覧は [CHANGELOG.md](CHANGELOG.md)。
+> [!NOTE]
+> Coranto is currently pre-1.0 and is not distributed on app stores. Build and sideload it directly from source.
 
-## 入れ方
+## Features
 
-ストアでは配っていないので、自分でビルドして入れる。
+- **Visual card stream** — Skim new articles in chronological order with large image cards and compact rows, filter by topic chips, and pull to refresh.
+- **Native web reading** — Open any article on its original site in Custom Tabs.
+- **Read later & read state** — Bookmark articles for later or mark them as read via long-press menus or swipe gestures on the home feed.
+- **Feed & OPML management** — Add sources via URL, Android share sheet, curated suggestions, or OPML import, and export subscriptions as OPML.
+- **On-device search** — Search fetched articles locally by title, summary, or source name.
+- **Customization** — Configure theme, font size, background refresh interval, and notifications.
+- **Optional Claude handoff** — Long-pressing an article offers a "Discuss with Claude" action that simply passes the article title and URL to the Claude app. Coranto never calls AI APIs or requires API keys.
 
-1. [mise](https://mise.jdx.dev/) を用意し、このリポジトリで `mise install` を実行する
-2. 署名の鍵を `~/.coranto/release.jks` に作る。例：
+See [CHANGELOG.md](CHANGELOG.md) for recent changes.
 
-   ```sh
-   mkdir ~/.coranto
-   keytool -genkeypair -v -keystore ~/.coranto/release.jks -alias coranto -keyalg RSA -keysize 2048 -validity 10000
-   ```
+## Architecture
 
-3. 同じ場所に `signing.properties` を置く
+| Module | Description |
+| --- | --- |
+| `:core` | Pure JVM domain logic and formatting rules (enforces ≥ 98% line coverage) |
+| `:data` | Local database, RSS/feed fetching, and OPML import/export |
+| `:app` | Jetpack Compose UI, Custom Tabs integration, and settings |
 
-   ```properties
-   storePassword=鍵ストアのパスワード
-   keyAlias=coranto
-   keyPassword=鍵のパスワード
-   ```
+## Getting Started
 
-   パスワードを 1Password に置くときは、値を `op://保管庫/項目/フィールド` の参照にする
+### Prerequisites
 
-   ```properties
-   storePassword=op://Private/Coranto/storePassword
-   keyAlias=coranto
-   keyPassword=op://Private/Coranto/keyPassword
-   ```
+- **Android 10+ (API 29+)** device with USB debugging enabled
+- **Android SDK** (`ANDROID_HOME` configured)
+- **[mise](https://mise.jdx.dev/)** for toolchain setup
 
-4. 端末を USB デバッグでつなぎ、`mise run release` を実行する。1Password の参照を使うときは、[1Password CLI](https://developer.1password.com/docs/cli/) を通して実行する
+### 1. Install toolchain
 
-   ```sh
-   op run --env-file="$HOME/.coranto/signing.properties" -- mise run release
-   ```
+```sh
+git clone https://github.com/caffelatte23/Coranto.git
+cd Coranto
+mise install
+```
 
-鍵とパスワードはリポジトリに入れない。鍵をなくすと、入れたアプリに上書きできなくなる。
+### 2. Create a release signing key
 
-## AI を使うとき
+```sh
+mkdir -p ~/.coranto
+keytool -genkeypair -v -keystore ~/.coranto/release.jks -alias coranto \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
 
-いまのアプリに、Claude へ何かを送る機能はなく、API キーの設定もない。探すのは端末の中の文字の一致だけで、通信しない。記事の長押しメニューの「Claudeで話す」は、題名と URL を Claude アプリへ渡すだけで、送るのは自分。
+Create `~/.coranto/signing.properties`:
 
-## 開発
+```properties
+storePassword=<keystore-password>
+keyAlias=coranto
+keyPassword=<key-password>
+```
 
-始め方、コマンド、テスト、守ることは [AGENTS.md](AGENTS.md)。
+If you store passwords in 1Password, you can use `op://` secret references instead:
+
+```properties
+storePassword=op://Private/Coranto/storePassword
+keyAlias=coranto
+keyPassword=op://Private/Coranto/keyPassword
+```
+
+> [!WARNING]
+> Never commit keys or passwords to the repository. Losing `release.jks` prevents upgrading the installed app in place.
+
+### 3. Build and install
+
+```sh
+# Standard signing.properties
+mise run release
+
+# Or with 1Password CLI
+op run --env-file="$HOME/.coranto/signing.properties" -- mise run release
+```
+
+For a debug build, run `mise run install`.
+
+## Development & Testing
+
+```sh
+hk install                  # Enable Git hooks
+mise run check              # Format check, detekt, Android Lint, unit tests, coverage, release build, actionlint
+mise run format             # Auto-format code
+mise run e2e                # Run E2E tests on a Gradle-managed emulator (Pixel 6, Android 16)
+./gradlew :koverHtmlReport  # Generate HTML coverage report
+```
+
+See [AGENTS.md](AGENTS.md) for detailed development conventions, test layers, and design references.
