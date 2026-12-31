@@ -83,7 +83,7 @@ class MainScreenSwipeTest {
 
     private fun opened() = shadowOf(compose.activity).nextStartedActivity != null
 
-    // 空の紙面の文にも「記事」が入るので、題名は丸ごとで探す
+    // 空のホームの文にも「記事」が入るので、題名は丸ごとで探す
     private fun titled(title: String) = compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
 
     private fun shown(text: String) =
@@ -178,7 +178,7 @@ class MainScreenSwipeTest {
         )
     }
 
-    // 紙面を組んだあとに2件届いてから、引く
+    // 並びを組んだあとに2件届いてから、引く
     private fun pullWithTwoArrivals() {
         insert()
         show()

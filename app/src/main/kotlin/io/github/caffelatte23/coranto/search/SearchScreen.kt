@@ -136,6 +136,8 @@ private fun SearchBar(
                 modifier =
                     Modifier
                         .weight(1f)
+                        // 欄のどこを押しても入力できるように、入れ物の高さいっぱいにする
+                        .heightIn(min = 48.dp)
                         .focusRequester(requester)
                         .semantics { contentDescription = label },
                 textStyle = style,
@@ -168,7 +170,7 @@ private fun placeholder(field: TextFieldState): TextFieldDecorator {
     val text = stringResource(R.string.search_placeholder)
     val style = CorantoTheme.type.meta.copy(color = CorantoTheme.colors.mut, fontSize = 15.sp, lineHeight = 22.sp)
     return TextFieldDecorator { inner ->
-        Box(Modifier.padding(vertical = 10.dp)) {
+        Box(Modifier.padding(vertical = 10.dp), Alignment.CenterStart) {
             if (field.text.isEmpty()) BasicText(text, style = style)
             inner()
         }

@@ -31,13 +31,8 @@ class CorantoType internal constructor(
     val button = bold.copy(fontSize = 14.sp)
 
     val logo = heading.copy(fontSize = 30.sp, lineHeight = 48.sp, letterSpacing = (-0.05).em)
-    val article = heading.copy(fontSize = 30.sp, lineHeight = 1.32.em, letterSpacing = (-0.01).em)
-    val hero = heading.copy(fontSize = 24.sp, lineHeight = 1.35.em)
-    val headline = heading.copy(fontSize = 21.sp, lineHeight = 1.4.em)
     val section = heading.copy(fontSize = 18.sp)
-    val tall = heading.copy(fontSize = 16.sp)
     val tile = heading.copy(fontSize = 15.sp)
-    val lead = bold.copy(fontSize = (18 * textScale).sp, lineHeight = 1.75.em)
     val body = regular.copy(fontSize = (16 * textScale).sp, lineHeight = 1.95.em)
     val meta = regular.copy(fontSize = 12.5.sp, lineHeight = 18.sp)
 }

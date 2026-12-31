@@ -6,10 +6,18 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.test.core.app.ActivityScenario
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
@@ -31,8 +39,11 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w412dp-h915dp-420dpi")
-class A11yTest {
+open class A11yTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    /** アプリの「文字の大きさ」 */
+    protected open val textSize = 1f
 
     private val app = RuntimeEnvironment.getApplication() as CorantoApplication
     private val problems = sortedSetOf<String>()
@@ -54,6 +65,7 @@ class A11yTest {
     }
 
     private suspend fun seed() {
+        app.container.settingStore.update { it.copy(textSize = textSize) }
         val now = System.currentTimeMillis()
         for (i in 1..4) {
             app.container.db.articleDao().insert(
@@ -92,6 +104,12 @@ class A11yTest {
             .config[SemanticsActions.CustomActions]
             .map { it.label }
 
+    /** 背の低い画面では、下の行は組まれていない */
+    private fun scrollTo(name: String) {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(name))
+        compose.waitForIdle()
+    }
+
     /** TalkBack の操作メニューから選ぶ */
     private fun choose(
         name: String,
@@ -115,6 +133,26 @@ class A11yTest {
         compose.waitForIdle()
         val clickable = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
         compose.onAllNodes(clickable).fetchSemanticsNodes().forEach { check(screen, it) }
+        checkText(screen)
+    }
+
+    // hasVisualOverflow は、中身に合わせた幅の文でも true になるので、行の実寸で見る
+    private fun cut(layout: TextLayoutResult): Boolean {
+        if (layout.layoutInput.overflow == TextOverflow.Ellipsis) return false
+        val lines = 0 until layout.lineCount
+        return layout.didOverflowHeight ||
+            layout.multiParagraph.didExceedMaxLines ||
+            lines.any { layout.getLineRight(it) - layout.getLineLeft(it) > layout.size.width + 1 }
+    }
+
+    /** 省略記号で切ると決めた題名のほかは、文字が欠けない */
+    private fun checkText(screen: String) {
+        val text = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        compose.onAllNodes(text, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) }
+            layouts.filter(::cut).forEach { problems += "$screen「${it.layoutInput.text}」が切れる" }
+        }
     }
 
     private fun check(
@@ -150,13 +188,17 @@ class A11yTest {
     private fun readOnPaper() {
         waitFor("記事1")
         audit("ホーム")
+        search()
+        longPress()
         // 引いて更新は、操作メニューからもできる
         assertEquals(true, actions("Coranto").contains("新しい記事を取りに行く"))
         click("記事1")
         compose.waitUntil(30_000) { texts("記事1").any { "既読" in it } }
+        scrollTo("記事2")
         choose("記事2", "あとで読む")
         waitFor("あとで読むに入れました")
         audit("通知の帯")
+        scrollTo("記事3")
         choose("記事3", "既読にする")
         compose.waitUntil(30_000) { texts("記事3").any { "既読" in it } }
         // 見出し、出典、時刻、既読の順に1つで読まれる
@@ -167,6 +209,34 @@ class A11yTest {
         waitFor("この分野の記事はまだありません。")
         audit("分野")
         click("すべて")
+    }
+
+    private fun search() {
+        click("届いた記事を探す")
+        waitFor("言葉を含む記事を新しい順に出します。")
+        audit("探す")
+        type("記事1")
+        waitFor("「記事1」を含む記事 1件（新しい順）")
+        audit("探した結果")
+        type("zzz")
+        waitFor("「zzz」を含む記事はありません")
+        audit("探して0件")
+        click("戻る")
+        waitFor("記事1")
+    }
+
+    private fun type(words: String) {
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextReplacement(words)
+        field.performImeAction()
+    }
+
+    private fun longPress() {
+        val row = hasText("記事1") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        compose.onNode(row).performSemanticsAction(SemanticsActions.OnLongClick)
+        waitFor("共有")
+        audit("長押しのメニュー")
+        click("閉じる")
     }
 
     private fun readLater() {
@@ -200,6 +270,7 @@ class A11yTest {
 
     private fun settings() {
         click("ホーム")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         click("設定")
         waitFor("テーマ")
         audit("設定")

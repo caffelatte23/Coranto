@@ -38,7 +38,7 @@ class ShareTest {
 
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             compose.waitUntil(30_000) { has("https://example.com/a") }
-            // 戻ると紙面に戻り、作り直しても開き直さない
+            // 戻るとホームに戻り、作り直しても開き直さない
             compose.onNodeWithContentDescription("戻る").performClick()
             scenario.recreate()
             compose.waitUntil(30_000) { has("Coranto") }
